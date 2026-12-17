@@ -51,13 +51,5 @@ custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "Quitter"
 
-[node name="StatusLabel" type="Label" parent="CenterContainer/Menu"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-text = "La partie n'est pas encore disponible."
-horizontal_alignment = 1
-autowrap_mode = 2
-
 [connection signal="pressed" from="CenterContainer/Menu/NewGameButton" to="." method="_on_new_game_pressed"]
 [connection signal="pressed" from="CenterContainer/Menu/QuitButton" to="." method="_on_quit_pressed"]

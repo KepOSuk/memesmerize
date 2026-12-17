@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://features/combat/scenes/combatant.tscn" id="1"]
+[ext_resource type="Resource" path="res://features/combat/resources/hero_data.tres" id="2"]
+[ext_resource type="Resource" path="res://features/combat/resources/goblin_data.tres" id="3"]
+
+[node name="Battle" type="Node2D"]
+
+[node name="Sky" type="Polygon2D" parent="."]
+color = Color(0.45, 0.65, 0.85, 1)
+polygon = PackedVector2Array(-200, -200, 1400, -200, 1400, 440, -200, 440)
+
+[node name="Ground" type="Polygon2D" parent="."]
+color = Color(0.3, 0.5, 0.25, 1)
+polygon = PackedVector2Array(-200, 440, 1400, 440, 1400, 900, -200, 900)
+
+[node name="Hero" parent="." instance=ExtResource("1")]
+position = Vector2(320, 470)
+data = ExtResource("2")
+
+[node name="Enemy" parent="." instance=ExtResource("1")]
+position = Vector2(832, 470)
+data = ExtResource("3")
+faces_left = true
