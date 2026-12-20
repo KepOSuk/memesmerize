@@ -3,8 +3,24 @@
 [ext_resource type="PackedScene" path="res://features/combat/scenes/combatant.tscn" id="1"]
 [ext_resource type="Resource" path="res://features/combat/resources/hero_data.tres" id="2"]
 [ext_resource type="Resource" path="res://features/combat/resources/goblin_data.tres" id="3"]
+[ext_resource type="Script" path="res://features/combat/scripts/battle.gd" id="4"]
+[ext_resource type="Script" path="res://features/combat/scripts/defense_controller.gd" id="5"]
+[ext_resource type="Resource" path="res://features/combat/resources/hero_attack.tres" id="6"]
+[ext_resource type="Resource" path="res://features/combat/resources/hero_counter.tres" id="7"]
+[ext_resource type="Resource" path="res://features/combat/resources/goblin_double_first.tres" id="8"]
+[ext_resource type="Resource" path="res://features/combat/resources/goblin_double_second.tres" id="9"]
+[ext_resource type="Resource" path="res://features/combat/resources/goblin_heavy.tres" id="10"]
 
-[node name="Battle" type="Node2D"]
+[node name="Battle" type="Node2D" node_paths=PackedStringArray("hero", "enemy", "defense")]
+script = ExtResource("4")
+hero = NodePath("Hero")
+enemy = NodePath("Enemy")
+defense = NodePath("Defense")
+hero_attack = ExtResource("6")
+hero_counter = ExtResource("7")
+enemy_combo_first = ExtResource("8")
+enemy_combo_second = ExtResource("9")
+enemy_heavy = ExtResource("10")
 
 [node name="Sky" type="Polygon2D" parent="."]
 color = Color(0.45, 0.65, 0.85, 1)
@@ -22,3 +38,92 @@ data = ExtResource("2")
 position = Vector2(832, 470)
 data = ExtResource("3")
 faces_left = true
+
+[node name="Defense" type="Node" parent="." node_paths=PackedStringArray("defender")]
+script = ExtResource("5")
+defender = NodePath("../Hero")
+
+[node name="Ui" type="CanvasLayer" parent="."]
+
+[node name="ControlsHint" type="Label" parent="Ui"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -480.0
+offset_top = -130.0
+offset_right = 480.0
+offset_bottom = -90.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_font_sizes/font_size = 16
+text = "Aura jaune : esquive (Espace)   |   Aura rouge : esquive ou garde (Q maintenu)   |   Aura bleue : esquive, garde ou parade (E)"
+horizontal_alignment = 1
+
+[node name="MessageLabel" type="Label" parent="Ui"]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 24.0
+offset_right = 300.0
+offset_bottom = 60.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
+[node name="Actions" type="HBoxContainer" parent="Ui"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -330.0
+offset_top = -80.0
+offset_right = 330.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="AttackButton" type="Button" parent="Ui/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 50)
+layout_mode = 2
+
+[node name="HealButton" type="Button" parent="Ui/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 50)
+layout_mode = 2
+
+[node name="RestButton" type="Button" parent="Ui/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 50)
+layout_mode = 2
+
+[node name="EndScreen" type="CenterContainer" parent="Ui"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Box" type="VBoxContainer" parent="Ui/EndScreen"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="EndLabel" type="Label" parent="Ui/EndScreen/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 64
+horizontal_alignment = 1
+
+[node name="MenuButton" type="Button" parent="Ui/EndScreen/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 50)
+layout_mode = 2
+text = "Menu principal"

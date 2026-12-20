@@ -5,15 +5,37 @@ signal health_changed(current_health: int, max_health: int)
 signal stamina_changed(current_stamina: int, max_stamina: int)
 signal died
 
+const JUMP_HEIGHT: float = 70.0
+const STRIKE_STOP_DISTANCE: float = 90.0
+const AURA_POINTS: int = 24
+const SPRITE_HEIGHT: float = 108.0
+const BREATH_SCALE: float = 1.03
+const BREATH_HALF_DURATION: float = 1.2
+const ATTACK_ANIMATION: StringName = &"attack"
+const APPROACH_DURATION: float = 0.6
+const RETURN_DURATION: float = 0.4
+
 @export var data: CombatantData
 @export var faces_left: bool = false
+
+## Called as `(attack: AttackData) -> AttackData.Outcome` when this combatant is hit; lets a controller defend.
+var hit_resolver: Callable = Callable()
+var _aura_tween: Tween
+var _breathing_tween: Tween
+var _active_visual_animations: int = 0
 
 var current_health: int = 0
 var current_stamina: int = 0
 
 @onready var _visual: Node2D = %Visual
+@onready var _placeholder: Node2D = %Placeholder
+@onready var _sprite_visual: Node2D = %SpriteVisual
+@onready var _sprite: Sprite2D = %Sprite
 @onready var _body: Polygon2D = %Body
 @onready var _weapon: Polygon2D = %Weapon
+@onready var _aura: Polygon2D = %Aura
+@onready var _shield: Polygon2D = %Shield
+@onready var _feedback: CombatFeedback = %Feedback
 @onready var _name_label: Label = %NameLabel
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _stamina_bar: ProgressBar = %StaminaBar
@@ -26,11 +48,66 @@ func _ready() -> void:
 	_visual.scale.x = -1.0 if faces_left else 1.0
 	_body.color = data.body_color
 	_weapon.color = data.accent_color
+	_setup_sprite()
 	_name_label.text = data.display_name
 	health_changed.connect(_update_health_bar)
 	stamina_changed.connect(_update_stamina_bar)
 	_update_health_bar(current_health, data.max_health)
 	_update_stamina_bar(current_stamina, data.max_stamina)
+	_start_breathing()
+
+
+func _setup_sprite() -> void:
+	if data.texture == null:
+		assert(data.attack_frames == null, "Combatant '%s' needs an idle texture for its attack animation." % name)
+		return
+	var bounds: Rect2i = data.texture.get_image().get_used_rect()
+	assert(bounds.has_area(), "Combatant '%s' needs a non-empty texture." % name)
+	_sprite.texture = data.texture
+	var sprite_scale: float = SPRITE_HEIGHT / bounds.size.y
+	_sprite.scale = Vector2.ONE * sprite_scale
+	if data.attack_frames != null:
+		assert(data.attack_frames.has_animation(ATTACK_ANIMATION), "Combatant '%s' needs an attack animation." % name)
+		var count: int = data.attack_frames.get_frame_count(ATTACK_ANIMATION)
+		assert(count > 1 and data.attack_impact_frame > 0 and data.attack_impact_frame < count,
+			"Combatant '%s' needs a valid attack impact frame." % name)
+		assert(data.attack_frames.get_frame_texture(ATTACK_ANIMATION, 0) == data.texture,
+			"Combatant '%s' must use the first attack frame as its idle texture." % name)
+		assert(data.attack_frames.get_animation_speed(ATTACK_ANIMATION) > 0.0,
+			"Combatant '%s' needs a positive attack animation speed." % name)
+		_sprite.region_enabled = false
+		_sprite.position = Vector2(-data.texture.get_width() * sprite_scale * 0.5, -bounds.end.y * sprite_scale)
+	else:
+		_sprite.region_rect = Rect2(bounds)
+		_sprite.position = Vector2(-bounds.size.x * sprite_scale * 0.5, -SPRITE_HEIGHT)
+	_placeholder.hide()
+	_sprite_visual.show()
+
+
+func _start_breathing() -> void:
+	if data.texture == null or not is_alive() or _active_visual_animations > 0:
+		return
+	_breathing_tween = create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_breathing_tween.tween_property(_sprite_visual, "scale:y", BREATH_SCALE, BREATH_HALF_DURATION)
+	_breathing_tween.tween_property(_sprite_visual, "scale:y", 1.0, BREATH_HALF_DURATION)
+
+
+func _stop_breathing() -> void:
+	if _breathing_tween != null:
+		_breathing_tween.kill()
+		_breathing_tween = null
+	_sprite_visual.scale.y = 1.0
+
+
+func _begin_visual_animation() -> void:
+	_active_visual_animations += 1
+	_stop_breathing()
+
+
+func _end_visual_animation() -> void:
+	_active_visual_animations -= 1
+	if _active_visual_animations == 0:
+		_start_breathing()
 
 
 func take_damage(amount: int) -> void:
@@ -39,6 +116,7 @@ func take_damage(amount: int) -> void:
 	current_health = maxi(current_health - amount, 0)
 	health_changed.emit(current_health, data.max_health)
 	if current_health == 0:
+		_stop_breathing()
 		died.emit()
 
 
@@ -48,6 +126,213 @@ func spend_stamina(amount: int) -> bool:
 	current_stamina -= amount
 	stamina_changed.emit(current_stamina, data.max_stamina)
 	return true
+
+
+func is_alive() -> bool:
+	return current_health > 0
+
+
+func heal(amount: int) -> void:
+	if amount <= 0 or not is_alive():
+		return
+	current_health = mini(current_health + amount, data.max_health)
+	health_changed.emit(current_health, data.max_health)
+
+
+func restore_stamina(amount: int) -> void:
+	if amount <= 0:
+		return
+	current_stamina = mini(current_stamina + amount, data.max_stamina)
+	stamina_changed.emit(current_stamina, data.max_stamina)
+
+
+## Attacks the target using the configured animation or the default jump and lunge.
+func strike(target: Combatant, attack: AttackData) -> AttackData.Outcome:
+	if data.attack_frames != null:
+		return await _strike_animated(target, attack)
+	_begin_visual_animation()
+	var direction: float = signf(target.global_position.x - global_position.x)
+	var reach: float = absf(target.global_position.x - global_position.x) - STRIKE_STOP_DISTANCE
+	var start: Vector2 = _visual.position
+	var apex: Vector2 = start + Vector2(direction * reach * 0.5, -JUMP_HEIGHT * attack.power)
+	var impact: Vector2 = start + Vector2(direction * reach, 0.0)
+	var facing: float = _facing()
+	var grown: float = attack.telegraph_scale
+
+	var windup := create_tween()
+	windup.tween_property(_visual, "scale", Vector2(facing * grown, 0.8 * grown), 0.1)
+	windup.tween_property(_visual, "scale", Vector2(facing * grown, grown), 0.08)
+	await windup.finished
+	_show_aura(attack.aura_color())
+	if attack.telegraph > 0.0:
+		await get_tree().create_timer(attack.telegraph).timeout
+
+	var jump := create_tween().set_trans(Tween.TRANS_QUAD)
+	jump.tween_property(_visual, "position", apex, 0.2 + 0.1 * attack.power).set_ease(Tween.EASE_OUT)
+	jump.parallel().tween_property(_visual, "scale", Vector2(facing, 1.0), 0.2)
+	jump.tween_property(_visual, "rotation", direction * 0.5, 0.05)
+	jump.tween_property(_visual, "position", impact, 0.12).set_ease(Tween.EASE_IN)
+	await jump.finished
+
+	_hide_aura()
+	var outcome: AttackData.Outcome = target.receive_attack(attack, direction)
+	if outcome == AttackData.Outcome.PARRIED or outcome == AttackData.Outcome.BLOCKED:
+		_flash(Color(1.0, 0.9, 0.5))
+	await get_tree().create_timer(0.15).timeout
+
+	var back := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	back.tween_property(_visual, "position", start, 0.25)
+	back.parallel().tween_property(_visual, "rotation", 0.0, 0.25)
+	await back.finished
+	_end_visual_animation()
+	return outcome
+
+
+func _strike_animated(target: Combatant, attack: AttackData) -> AttackData.Outcome:
+	_begin_visual_animation()
+	var direction: float = signf(target.global_position.x - global_position.x)
+	var reach: float = maxf(absf(target.global_position.x - global_position.x) - STRIKE_STOP_DISTANCE, 0.0)
+	var start: Vector2 = _visual.position
+	var approach := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	approach.tween_property(_visual, "position", start + Vector2(direction * reach, 0.0), APPROACH_DURATION)
+	await approach.finished
+
+	var frames: SpriteFrames = data.attack_frames
+	var frame_duration: float = 1.0 / frames.get_animation_speed(ATTACK_ANIMATION)
+	var outcome: AttackData.Outcome = AttackData.Outcome.HIT
+	for frame_index in range(1, frames.get_frame_count(ATTACK_ANIMATION)):
+		_sprite.texture = frames.get_frame_texture(ATTACK_ANIMATION, frame_index)
+		if frame_index == data.attack_impact_frame:
+			outcome = target.receive_attack(attack, direction)
+			if outcome == AttackData.Outcome.PARRIED or outcome == AttackData.Outcome.BLOCKED:
+				_flash(Color(1.0, 0.9, 0.5))
+		await get_tree().create_timer(frame_duration * frames.get_frame_duration(ATTACK_ANIMATION, frame_index)).timeout
+
+	_sprite.texture = data.texture
+	var back := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	back.tween_property(_visual, "position", start, RETURN_DURATION)
+	await back.finished
+	_end_visual_animation()
+	return outcome
+
+
+## Applies the attack to this combatant, giving `hit_resolver` (if any) a chance to avoid it.
+func receive_attack(attack: AttackData, direction: float) -> AttackData.Outcome:
+	var outcome: AttackData.Outcome = AttackData.Outcome.HIT
+	if hit_resolver.is_valid():
+		outcome = hit_resolver.call(attack)
+	match outcome:
+		AttackData.Outcome.HIT:
+			take_damage(attack.damage)
+			play_hit(direction, attack.power)
+		AttackData.Outcome.BLOCKED:
+			show_popup("Bloqué", Color(0.6, 0.8, 1.0))
+			_recoil(direction, 0.5, Color(0.6, 0.8, 1.0))
+		AttackData.Outcome.DODGED:
+			show_popup("Esquive !", Color(0.5, 1.0, 0.6))
+			_dodge(direction)
+		AttackData.Outcome.PARRIED:
+			show_popup("Parade !", Color(1.0, 0.9, 0.3))
+			_flash(Color(1.0, 0.95, 0.6))
+	return outcome
+
+
+func set_guarding(guarding: bool) -> void:
+	_shield.visible = guarding
+
+
+func show_popup(text: String, color: Color) -> void:
+	_feedback.show_popup(text, color)
+
+
+func show_counter_cue(duration: float) -> void:
+	_feedback.show_counter_cue(duration)
+
+
+func _facing() -> float:
+	return -1.0 if faces_left else 1.0
+
+
+func _show_aura(color: Color) -> void:
+	if color.a == 0.0:
+		return
+	_aura.polygon = _ellipse_points(Vector2(0.0, -58.0), Vector2(50.0, 82.0))
+	_aura.color = color
+	_aura.modulate.a = 0.35
+	_aura.show()
+	_aura_tween = create_tween().set_loops()
+	_aura_tween.tween_property(_aura, "modulate:a", 0.65, 0.2)
+	_aura_tween.tween_property(_aura, "modulate:a", 0.35, 0.2)
+
+
+func _hide_aura() -> void:
+	if _aura_tween != null:
+		_aura_tween.kill()
+	_aura.hide()
+
+
+func _ellipse_points(center: Vector2, radii: Vector2) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in AURA_POINTS:
+		var unit: Vector2 = Vector2.from_angle(TAU * i / AURA_POINTS)
+		points.append(center + unit * radii)
+	return points
+
+
+func _flash(tint: Color) -> void:
+	_begin_visual_animation()
+	var tween := create_tween()
+	tween.tween_property(_visual, "modulate", tint, 0.05)
+	tween.tween_property(_visual, "modulate", Color.WHITE, 0.2)
+	tween.finished.connect(_end_visual_animation)
+
+
+func _recoil(direction: float, power: float, tint: Color) -> void:
+	_begin_visual_animation()
+	var origin: Vector2 = _visual.position
+	var tween := create_tween()
+	tween.tween_property(_visual, "modulate", tint, 0.05)
+	tween.parallel().tween_property(_visual, "position", origin + Vector2(direction * 18.0 * power, 0.0), 0.05)
+	tween.tween_property(_visual, "modulate", Color.WHITE, 0.2)
+	tween.parallel().tween_property(_visual, "position", origin, 0.2)
+	tween.finished.connect(_end_visual_animation)
+
+
+func _dodge(direction: float) -> void:
+	_begin_visual_animation()
+	var origin: Vector2 = _visual.position
+	var tween := create_tween().set_trans(Tween.TRANS_QUAD)
+	tween.tween_property(_visual, "position", origin + Vector2(direction * 55.0, -25.0), 0.12)
+	tween.parallel().tween_property(_visual, "modulate:a", 0.4, 0.12)
+	tween.tween_property(_visual, "position", origin, 0.25)
+	tween.parallel().tween_property(_visual, "modulate:a", 1.0, 0.25)
+	tween.finished.connect(_end_visual_animation)
+
+
+func play_hit(direction: float, power: float = 1.0) -> void:
+	_begin_visual_animation()
+	var origin: Vector2 = _visual.position
+	var tween := create_tween()
+	tween.tween_property(_visual, "modulate", Color(1.0, 0.3, 0.3), 0.05)
+	tween.parallel().tween_property(_visual, "position", origin + Vector2(direction * 18.0 * power, 0.0), 0.05)
+	tween.tween_property(_visual, "modulate", Color.WHITE, 0.2)
+	tween.parallel().tween_property(_visual, "position", origin, 0.2)
+	if not is_alive():
+		tween.tween_property(_visual, "modulate:a", 0.25, 0.3)
+	tween.finished.connect(_end_visual_animation)
+
+
+## Short feedback animation (small hop and tint) for non-attack actions.
+func play_pulse(tint: Color) -> void:
+	_begin_visual_animation()
+	var origin: Vector2 = _visual.position
+	var tween := create_tween().set_trans(Tween.TRANS_SINE)
+	tween.tween_property(_visual, "modulate", tint, 0.15)
+	tween.parallel().tween_property(_visual, "position:y", origin.y - 14.0, 0.15)
+	tween.tween_property(_visual, "modulate", Color.WHITE, 0.25)
+	tween.parallel().tween_property(_visual, "position:y", origin.y, 0.25)
+	await tween.finished
+	_end_visual_animation()
 
 
 func _update_health_bar(current: int, maximum: int) -> void:

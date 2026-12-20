@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://features/combat/scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+damage = 18
+power = 0.6
+aura = 3
+telegraph = 0.6
+telegraph_scale = 1.0

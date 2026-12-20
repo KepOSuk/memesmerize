@@ -1,6 +1,91 @@
 [gd_resource type="Resource" script_class="CombatantData" format=3]
 
 [ext_resource type="Script" path="res://features/combat/scripts/combatant_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://features/combat/assets/florida_man_staff_attack.png" id="2"]
+
+[sub_resource type="AtlasTexture" id="Frame0"]
+atlas = ExtResource("2")
+region = Rect2(0, 0, 416, 320)
+
+[sub_resource type="AtlasTexture" id="Frame1"]
+atlas = ExtResource("2")
+region = Rect2(416, 0, 416, 320)
+
+[sub_resource type="AtlasTexture" id="Frame2"]
+atlas = ExtResource("2")
+region = Rect2(832, 0, 416, 320)
+
+[sub_resource type="AtlasTexture" id="Frame3"]
+atlas = ExtResource("2")
+region = Rect2(1248, 0, 416, 320)
+
+[sub_resource type="AtlasTexture" id="Frame4"]
+atlas = ExtResource("2")
+region = Rect2(1664, 0, 416, 320)
+
+[sub_resource type="AtlasTexture" id="Frame5"]
+atlas = ExtResource("2")
+region = Rect2(0, 320, 416, 320)
+
+[sub_resource type="AtlasTexture" id="Frame6"]
+atlas = ExtResource("2")
+region = Rect2(416, 320, 416, 320)
+
+[sub_resource type="AtlasTexture" id="Frame7"]
+atlas = ExtResource("2")
+region = Rect2(832, 320, 416, 320)
+
+[sub_resource type="AtlasTexture" id="Frame8"]
+atlas = ExtResource("2")
+region = Rect2(1248, 320, 416, 320)
+
+[sub_resource type="AtlasTexture" id="Frame9"]
+atlas = ExtResource("2")
+region = Rect2(1664, 320, 416, 320)
+
+[sub_resource type="AtlasTexture" id="Frame10"]
+atlas = ExtResource("2")
+region = Rect2(0, 640, 416, 320)
+
+[sub_resource type="AtlasTexture" id="Frame11"]
+atlas = ExtResource("2")
+region = Rect2(416, 640, 416, 320)
+
+[sub_resource type="AtlasTexture" id="Frame12"]
+atlas = ExtResource("2")
+region = Rect2(832, 640, 416, 320)
+
+[sub_resource type="AtlasTexture" id="Frame13"]
+atlas = ExtResource("2")
+region = Rect2(1248, 640, 416, 320)
+
+[sub_resource type="AtlasTexture" id="Frame14"]
+atlas = ExtResource("2")
+region = Rect2(1664, 640, 416, 320)
+
+[sub_resource type="SpriteFrames" id="StaffAttack"]
+animations = [{
+"frames": [
+{"duration": 1.0, "texture": SubResource("Frame0")},
+{"duration": 1.0, "texture": SubResource("Frame1")},
+{"duration": 1.0, "texture": SubResource("Frame2")},
+{"duration": 1.0, "texture": SubResource("Frame3")},
+{"duration": 1.0, "texture": SubResource("Frame4")},
+{"duration": 1.0, "texture": SubResource("Frame5")},
+{"duration": 1.0, "texture": SubResource("Frame6")},
+{"duration": 1.0, "texture": SubResource("Frame7")},
+{"duration": 1.0, "texture": SubResource("Frame8")},
+{"duration": 1.0, "texture": SubResource("Frame9")},
+{"duration": 1.0, "texture": SubResource("Frame10")},
+{"duration": 1.0, "texture": SubResource("Frame11")},
+{"duration": 1.0, "texture": SubResource("Frame12")},
+{"duration": 1.0, "texture": SubResource("Frame13")},
+{"duration": 1.0, "texture": SubResource("Frame14")}
+],
+"loop": false,
+"name": &"attack",
+"speed": 12.0
+}]
 
 [resource]
 script = ExtResource("1")
@@ -9,3 +94,6 @@ max_health = 100
 max_stamina = 60
 body_color = Color(0.25, 0.5, 0.9, 1)
 accent_color = Color(0.85, 0.85, 0.9, 1)
+texture = SubResource("Frame0")
+attack_frames = SubResource("StaffAttack")
+attack_impact_frame = 7

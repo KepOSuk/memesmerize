@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/combat/scripts/combatant.gd" id="1"]
+[ext_resource type="Script" path="res://features/combat/scripts/combat_feedback.gd" id="2"]
 
 [sub_resource type="StyleBoxFlat" id="HealthFill"]
 bg_color = Color(0.8, 0.15, 0.15, 1)
@@ -17,25 +18,51 @@ script = ExtResource("1")
 [node name="Visual" type="Node2D" parent="."]
 unique_name_in_owner = true
 
-[node name="Legs" type="Polygon2D" parent="Visual"]
+[node name="Aura" type="Polygon2D" parent="Visual"]
+unique_name_in_owner = true
+visible = false
+
+[node name="Placeholder" type="Node2D" parent="Visual"]
+unique_name_in_owner = true
+
+[node name="Legs" type="Polygon2D" parent="Visual/Placeholder"]
 color = Color(0.2, 0.2, 0.25, 1)
 polygon = PackedVector2Array(-18, -20, 18, -20, 18, 0, 4, 0, 4, -14, -4, -14, -4, 0, -18, 0)
 
-[node name="Body" type="Polygon2D" parent="Visual"]
+[node name="Body" type="Polygon2D" parent="Visual/Placeholder"]
 unique_name_in_owner = true
 polygon = PackedVector2Array(-22, -76, 22, -76, 26, -20, -26, -20)
 
-[node name="Head" type="Polygon2D" parent="Visual"]
+[node name="Head" type="Polygon2D" parent="Visual/Placeholder"]
 color = Color(0.95, 0.8, 0.65, 1)
 polygon = PackedVector2Array(-14, -108, 14, -108, 18, -92, 14, -76, -14, -76, -18, -92)
 
-[node name="Eye" type="Polygon2D" parent="Visual"]
+[node name="Eye" type="Polygon2D" parent="Visual/Placeholder"]
 color = Color(0.1, 0.1, 0.1, 1)
 polygon = PackedVector2Array(6, -98, 12, -98, 12, -92, 6, -92)
 
-[node name="Weapon" type="Polygon2D" parent="Visual"]
+[node name="Weapon" type="Polygon2D" parent="Visual/Placeholder"]
 unique_name_in_owner = true
 polygon = PackedVector2Array(30, -90, 36, -90, 36, -36, 33, -30, 30, -36)
+
+[node name="SpriteVisual" type="Node2D" parent="Visual"]
+unique_name_in_owner = true
+visible = false
+
+[node name="Sprite" type="Sprite2D" parent="Visual/SpriteVisual"]
+unique_name_in_owner = true
+centered = false
+region_enabled = true
+
+[node name="Shield" type="Polygon2D" parent="Visual"]
+unique_name_in_owner = true
+visible = false
+color = Color(0.6, 0.8, 1, 0.75)
+polygon = PackedVector2Array(42, -100, 54, -92, 54, -44, 42, -28, 34, -44, 34, -92)
+
+[node name="Feedback" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2")
 
 [node name="Hud" type="VBoxContainer" parent="."]
 offset_left = -60.0
