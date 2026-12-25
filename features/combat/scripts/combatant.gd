@@ -60,6 +60,7 @@ func _ready() -> void:
 func _setup_sprite() -> void:
 	if data.texture == null:
 		assert(data.attack_frames == null, "Combatant '%s' needs an idle texture for its attack animation." % name)
+		assert(data.approach_frames.is_empty(), "Combatant '%s' needs an idle texture for its approach animation." % name)
 		return
 	var bounds: Rect2i = data.texture.get_image().get_used_rect()
 	assert(bounds.has_area(), "Combatant '%s' needs a non-empty texture." % name)
@@ -80,6 +81,11 @@ func _setup_sprite() -> void:
 	else:
 		_sprite.region_rect = Rect2(bounds)
 		_sprite.position = Vector2(-bounds.size.x * sprite_scale * 0.5, -SPRITE_HEIGHT)
+	if not data.approach_frames.is_empty():
+		assert(data.attack_frames != null, "Combatant '%s' needs an attack animation for its approach animation." % name)
+		for frame in data.approach_frames:
+			assert(frame != null and frame.get_image().get_used_rect().has_area(),
+				"Combatant '%s' needs non-empty approach frames." % name)
 	_placeholder.hide()
 	_sprite_visual.show()
 
@@ -193,9 +199,22 @@ func _strike_animated(target: Combatant, attack: AttackData) -> AttackData.Outco
 	var direction: float = signf(target.global_position.x - global_position.x)
 	var reach: float = maxf(absf(target.global_position.x - global_position.x) - STRIKE_STOP_DISTANCE, 0.0)
 	var start: Vector2 = _visual.position
+	var sprite_position: Vector2 = _sprite.position
+	var sprite_scale: Vector2 = _sprite.scale
 	var approach := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	approach.tween_property(_visual, "position", start + Vector2(direction * reach, 0.0), APPROACH_DURATION)
+	if reach > 0.0 and not data.approach_frames.is_empty():
+		var first_frame: Texture2D = data.approach_frames[0]
+		var bounds: Rect2i = first_frame.get_image().get_used_rect()
+		var approach_scale: float = SPRITE_HEIGHT / bounds.size.y
+		_sprite.scale = Vector2.ONE * approach_scale
+		_sprite.position = Vector2(-first_frame.get_width() * approach_scale * 0.5, -bounds.end.y * approach_scale)
+		_set_approach_frame(0.0)
+		approach.parallel().tween_method(_set_approach_frame, 0.0, float(data.approach_frames.size()), APPROACH_DURATION).set_trans(Tween.TRANS_LINEAR)
 	await approach.finished
+	_sprite.texture = data.texture
+	_sprite.position = sprite_position
+	_sprite.scale = sprite_scale
 
 	var frames: SpriteFrames = data.attack_frames
 	var frame_duration: float = 1.0 / frames.get_animation_speed(ATTACK_ANIMATION)
@@ -214,6 +233,11 @@ func _strike_animated(target: Combatant, attack: AttackData) -> AttackData.Outco
 	await back.finished
 	_end_visual_animation()
 	return outcome
+
+
+func _set_approach_frame(progress: float) -> void:
+	var frame_index: int = mini(int(progress), data.approach_frames.size() - 1)
+	_sprite.texture = data.approach_frames[frame_index]
 
 
 ## Applies the attack to this combatant, giving `hit_resolver` (if any) a chance to avoid it.

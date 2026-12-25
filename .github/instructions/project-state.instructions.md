@@ -32,7 +32,7 @@ features/
 
 ## Composants clés
 
-- **CombatantData** (Resource) : `display_name`, `max_health`, `max_stamina`, `body_color`, `accent_color`, `texture` et animation d'attaque optionnelles. Données de config uniquement, pas d'état runtime.
+- **CombatantData** (Resource) : `display_name`, `max_health`, `max_stamina`, `body_color`, `accent_color`, `texture` et animations d'approche et d'attaque optionnelles. Données de config uniquement, pas d'état runtime.
 - **Combatant** (Node2D) : assigner `data` (obligatoire, vérifié par assert) ; `faces_left` retourne le visuel.
   - État : `current_health`, `current_stamina`.
   - API : `take_damage(amount)`, `spend_stamina(amount) -> bool`.
@@ -48,15 +48,17 @@ Défense du héros pendant le tour ennemi (`defense_controller.gd`, actions d'in
 - Aura jaune : esquive seulement. Rouge : esquive ou garde (coût 30), pas de parade. Bleue : esquive, garde (coût 10) ou parade.
 - Garde : Q maintenu. Esquive : Espace (5 stamina, fenêtre 350 ms avant l'impact). Parade : E (8 stamina, fenêtre 150 ms). Priorité parade > esquive > garde. Garde sans assez de stamina = brisée (stamina à 0, coups subis).
 - Parade réussie sur aura bleue → fenêtre de contre-attaque (touche F, 5 stamina, anneau qui se referme, ±150 ms) → `hero_counter`.
-- `Combatant.strike(target, attack)` anime le héros : approche au sol sur la première pose, attaque image par image avec impact synchronisé, puis retour. Les combattants sans animation configurée conservent aura, saut et fente. `receive_attack` passe par `hit_resolver` (Callable) pour laisser un contrôleur défendre. Feedbacks visuels : `combat_feedback.gd` (textes flottants, anneau de contre).
+- `Combatant.strike(target, attack)` anime le héros : approche au sol avec les 12 poses d'élan, attaque image par image avec impact synchronisé, puis retour. Sans poses d'approche configurées, la pose de repos est conservée ; les combattants sans animation d'attaque conservent aura, saut et fente. `receive_attack` passe par `hit_resolver` (Callable) pour laisser un contrôleur défendre. Feedbacks visuels : `combat_feedback.gd` (textes flottants, anneau de contre).
 ## Pas encore implémenté
 
-Régénération passive de stamina, animations de déplacement, audio, sauvegarde.
+Régénération passive de stamina, autres animations de déplacement, audio, sauvegarde.
 Aucun autoload, aucune action d'input définie, aucun framework de test.
 
 ## Notes
 
 - Héros en `Sprite2D` (FloridaMan), gobelin en `Polygon2D` (placeholder).
+- Décor de combat : illustration 2D d'une rue après manifestation, affichée en arrière-plan avec conservation des proportions et recadrage pour remplir l'écran.
+- Variante statique de `FloridaMan2.png` avec tonfa de policier : `features/combat/assets/florida_man_tonfa.png` (291 × 338, fond transparent). Source éditable : `florida_man_tonfa.aseprite`, avec le modèle original intact sur un calque et le tonfa sur un calque séparé. Asset disponible sans modifier les animations ni la texture de repos actuelles.
 - `project.godot`, `icon.svg` et `icon.svg.import` sont dans `.gitignore` (donc non versionnés, dont la scène principale configurée).
 - Godot : `C:\Users\jean-marie.audic\projets\godot\Godot_v4.8-stable_win64.exe`. Un addon `godot-mcp` est activé (outils MCP disponibles ; le runtime bridge n'est pas configuré en autoload).
 - Validation utilisée : `godot --headless --path . --editor --quit` (import/erreurs) et `--quit-after 3` (lancement).

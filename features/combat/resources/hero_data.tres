@@ -2,6 +2,55 @@
 
 [ext_resource type="Script" path="res://features/combat/scripts/combatant_data.gd" id="1"]
 [ext_resource type="Texture2D" path="res://features/combat/assets/florida_man_staff_attack.png" id="2"]
+[ext_resource type="Texture2D" path="res://features/combat/assets/florida_man_elance.png" id="3"]
+
+[sub_resource type="AtlasTexture" id="Approach0"]
+atlas = ExtResource("3")
+region = Rect2(0, 0, 594, 609)
+
+[sub_resource type="AtlasTexture" id="Approach1"]
+atlas = ExtResource("3")
+region = Rect2(594, 0, 594, 609)
+
+[sub_resource type="AtlasTexture" id="Approach2"]
+atlas = ExtResource("3")
+region = Rect2(1188, 0, 594, 609)
+
+[sub_resource type="AtlasTexture" id="Approach3"]
+atlas = ExtResource("3")
+region = Rect2(1782, 0, 594, 609)
+
+[sub_resource type="AtlasTexture" id="Approach4"]
+atlas = ExtResource("3")
+region = Rect2(2376, 0, 594, 609)
+
+[sub_resource type="AtlasTexture" id="Approach5"]
+atlas = ExtResource("3")
+region = Rect2(2970, 0, 594, 609)
+
+[sub_resource type="AtlasTexture" id="Approach6"]
+atlas = ExtResource("3")
+region = Rect2(0, 609, 594, 609)
+
+[sub_resource type="AtlasTexture" id="Approach7"]
+atlas = ExtResource("3")
+region = Rect2(594, 609, 594, 609)
+
+[sub_resource type="AtlasTexture" id="Approach8"]
+atlas = ExtResource("3")
+region = Rect2(1188, 609, 594, 609)
+
+[sub_resource type="AtlasTexture" id="Approach9"]
+atlas = ExtResource("3")
+region = Rect2(1782, 609, 594, 609)
+
+[sub_resource type="AtlasTexture" id="Approach10"]
+atlas = ExtResource("3")
+region = Rect2(2376, 609, 594, 609)
+
+[sub_resource type="AtlasTexture" id="Approach11"]
+atlas = ExtResource("3")
+region = Rect2(2970, 609, 594, 609)
 
 [sub_resource type="AtlasTexture" id="Frame0"]
 atlas = ExtResource("2")
@@ -95,5 +144,6 @@ max_stamina = 60
 body_color = Color(0.25, 0.5, 0.9, 1)
 accent_color = Color(0.85, 0.85, 0.9, 1)
 texture = SubResource("Frame0")
+approach_frames = Array[Texture2D]([SubResource("Approach0"), SubResource("Approach1"), SubResource("Approach2"), SubResource("Approach3"), SubResource("Approach4"), SubResource("Approach5"), SubResource("Approach6"), SubResource("Approach7"), SubResource("Approach8"), SubResource("Approach9"), SubResource("Approach10"), SubResource("Approach11")])
 attack_frames = SubResource("StaffAttack")
 attack_impact_frame = 7

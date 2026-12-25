@@ -3,9 +3,12 @@ extends SceneTree
 var _failures: Array[String] = []
 var _sampling: bool = false
 var _observed_frames: Array[int] = []
+var _observed_approach_frames: Array[int] = []
 var _observed_vertical_motion: bool = false
 var _unexpected_horizontal_motion: bool = false
 var _animation_started_before_arrival: bool = false
+var _approach_started_after_attack: bool = false
+var _approach_scale_valid: bool = true
 var _impact_frame: int = -1
 var _impact_count: int = 0
 
@@ -22,14 +25,20 @@ func _run() -> void:
 	var hero: Combatant = battle.get_node("Hero")
 	var enemy: Combatant = battle.get_node("Enemy")
 	_check(hero.data.attack_frames.get_frame_count(&"attack") == 15, "The attack needs all 15 poses.")
+	_check(hero.data.approach_frames.size() == 12, "The approach needs all 12 poses.")
 	var attack: AttackData = load("res://features/combat/resources/hero_attack.tres")
 	var counter: AttackData = load("res://features/combat/resources/hero_counter.tres")
-	await _check_strike(hero, enemy, attack)
-	await _check_strike(hero, enemy, counter)
+	await _check_strike(hero, enemy, attack, true)
+	await _check_strike(hero, enemy, counter, true)
 	var enemy_position: Vector2 = enemy.position
 	enemy.position.x = hero.position.x + 70.0
-	await _check_strike(hero, enemy, attack)
+	await _check_strike(hero, enemy, attack, false)
 	enemy.position = enemy_position
+	enemy.heal(enemy.data.max_health)
+	var approach_frames: Array[Texture2D] = hero.data.approach_frames
+	hero.data.approach_frames = []
+	await _check_strike(hero, enemy, attack, false)
+	hero.data.approach_frames = approach_frames
 	await _check_enemy_strike(hero, enemy)
 
 	battle.queue_free()
@@ -43,16 +52,21 @@ func _run() -> void:
 		quit(1)
 
 
-func _check_strike(hero: Combatant, enemy: Combatant, attack: AttackData) -> void:
+func _check_strike(hero: Combatant, enemy: Combatant, attack: AttackData, expect_approach: bool) -> void:
 	var visual: Node2D = hero.get_node("Visual")
 	var sprite: Sprite2D = hero.get_node("Visual/SpriteVisual/Sprite")
 	var starting_health: int = enemy.current_health
 	var starting_position: Vector2 = visual.position
+	var starting_sprite_position: Vector2 = sprite.position
+	var starting_sprite_scale: Vector2 = sprite.scale
 	var expected_reach: float = maxf(absf(enemy.global_position.x - hero.global_position.x) - 90.0, 0.0)
 	_observed_frames.clear()
+	_observed_approach_frames.clear()
 	_observed_vertical_motion = false
 	_unexpected_horizontal_motion = false
 	_animation_started_before_arrival = false
+	_approach_started_after_attack = false
+	_approach_scale_valid = true
 	_impact_frame = -1
 	_impact_count = 0
 	var on_health_changed := func(_current: int, _maximum: int) -> void:
@@ -76,6 +90,16 @@ func _check_strike(hero: Combatant, enemy: Combatant, attack: AttackData) -> voi
 	_check(not _animation_started_before_arrival, "The attack animation must start after the approach.")
 	_check(visual.position.is_equal_approx(starting_position), "The hero must return to the starting position.")
 	_check(sprite.texture == hero.data.texture, "The hero must return to the idle pose.")
+	_check(sprite.position.is_equal_approx(starting_sprite_position) and sprite.scale.is_equal_approx(starting_sprite_scale),
+		"The sprite's original position and scale must be restored.")
+	var expected_approach_frames: Array[int] = []
+	if expect_approach:
+		for index in hero.data.approach_frames.size():
+			expected_approach_frames.append(index)
+	_check(_observed_approach_frames == expected_approach_frames,
+		"The approach must play the expected frames in order: %s" % [_observed_approach_frames])
+	_check(not _approach_started_after_attack, "Approach frames must play before the attack.")
+	_check(_approach_scale_valid, "The approach must match the idle height and ground anchor.")
 	var expected_frames: Array[int] = []
 	for index in hero.data.attack_frames.get_frame_count(&"attack"):
 		expected_frames.append(index)
@@ -110,8 +134,19 @@ func _sample_enemy(visual: Node2D) -> void:
 func _sample(hero: Combatant, sprite: Sprite2D, visual: Node2D, start: Vector2, reach: float) -> void:
 	while _sampling:
 		var index: int = _frame_index(hero, sprite.texture)
-		if _observed_frames.is_empty() or _observed_frames.back() != index:
+		if index >= 0 and (_observed_frames.is_empty() or _observed_frames.back() != index):
 			_observed_frames.append(index)
+		var approach_index: int = hero.data.approach_frames.find(sprite.texture)
+		if approach_index >= 0:
+			if _observed_approach_frames.is_empty() or _observed_approach_frames.back() != approach_index:
+				_observed_approach_frames.append(approach_index)
+			if _observed_frames.has(1):
+				_approach_started_after_attack = true
+			if approach_index == 0:
+				var bounds: Rect2i = sprite.texture.get_image().get_used_rect()
+				if not is_equal_approx(bounds.size.y * sprite.scale.y, 108.0) \
+						or not is_zero_approx(sprite.position.y + bounds.end.y * sprite.scale.y):
+					_approach_scale_valid = false
 		if not is_equal_approx(visual.position.y, start.y):
 			_observed_vertical_motion = true
 		if visual.position.x < start.x - 0.1 or visual.position.x > start.x + reach + 0.1:

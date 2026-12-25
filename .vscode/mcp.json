@@ -12,6 +12,20 @@
       "env": {
         "GODOT_PATH": "C:\\Users\\jean-marie.audic\\projets\\godot\\Godot_v4.8-stable_win64.exe"
       }
+    },
+    "aseprite-mcp": {
+      "type": "stdio",
+      "command": "C:\\Users\\jean-marie.audic\\.local\\bin\\uv.exe",
+      "args": [
+        "--directory",
+        "C:\\Users\\jean-marie.audic\\Apps\\aseprite-mcp",
+        "run",
+        "-m",
+        "aseprite_mcp"
+      ],
+      "env": {
+        "ASEPRITE_PATH": "C:\\Users\\jean-marie.audic\\Apps\\aseprite-src\\build\\bin\\aseprite.exe"
+      }
     }
   }
 }
