@@ -3,9 +3,6 @@ extends Node2D
 
 enum EnemyMove { DOUBLE_STRIKE, HEAVY_STRIKE }
 
-const ATTACK_STAMINA_COST: int = 10
-const HERO_HEAL_AMOUNT: int = 10
-const HERO_REST_STAMINA: int = 20
 const TURN_PAUSE: float = 0.5
 const COMBO_PAUSE: float = 0.2
 const COUNTER_HINT: String = "F"
@@ -20,27 +17,30 @@ const COUNTER_HINT: String = "F"
 @export var enemy_heavy: AttackData
 
 @onready var _message_label: Label = %MessageLabel
-@onready var _attack_button: Button = %AttackButton
-@onready var _heal_button: Button = %HealButton
-@onready var _rest_button: Button = %RestButton
+@onready var _equipment_grid: EquipmentGrid = %EquipmentGrid
 @onready var _end_screen: Control = %EndScreen
 @onready var _end_label: Label = %EndLabel
 @onready var _menu_button: Button = %MenuButton
+
+var _player_turn: bool = false
+var _remaining_uses: Dictionary[CombatEquipment, int] = {}
 
 
 func _ready() -> void:
 	assert(hero != null and enemy != null and defense != null, "Battle needs hero, enemy and defense.")
 	DefenseController.register_inputs()
 	hero.hit_resolver = defense.evaluate
-	_attack_button.text = "Attaquer (-%d stamina)" % ATTACK_STAMINA_COST
-	_heal_button.text = "Soigner (+%d PV)" % HERO_HEAL_AMOUNT
-	_rest_button.text = "Se reposer (+%d stamina)" % HERO_REST_STAMINA
-	_attack_button.pressed.connect(_on_attack_pressed)
-	_heal_button.pressed.connect(_on_heal_pressed)
-	_rest_button.pressed.connect(_on_rest_pressed)
 	_menu_button.pressed.connect(_on_menu_pressed)
-	hero.stamina_changed.connect(_on_hero_stamina_changed)
 	_end_screen.hide()
+	if not _equipment_grid.setup(hero.data.equipment):
+		_end_battle("Équipement invalide")
+		return
+	for item in hero.data.equipment:
+		_remaining_uses[item] = item.max_uses
+		if item.action == CombatEquipment.Action.GUARD:
+			defense.guard_available = true
+	_equipment_grid.item_pressed.connect(_on_item_pressed)
+	hero.stamina_changed.connect(_on_hero_stamina_changed)
 	_start_player_turn()
 
 
@@ -50,38 +50,43 @@ func _start_player_turn() -> void:
 
 
 func _set_actions_enabled(enabled: bool) -> void:
-	_attack_button.disabled = not enabled or hero.current_stamina < ATTACK_STAMINA_COST
-	_heal_button.disabled = not enabled
-	_rest_button.disabled = not enabled
+	_player_turn = enabled
+	for item in _remaining_uses:
+		_equipment_grid.update_item(item, _can_use(item), _remaining_uses[item])
 
 
 func _on_hero_stamina_changed(_current: int, _maximum: int) -> void:
-	if not _heal_button.disabled:
-		_attack_button.disabled = hero.current_stamina < ATTACK_STAMINA_COST
+	if _player_turn:
+		_set_actions_enabled(true)
 
 
-func _on_attack_pressed() -> void:
-	if not hero.spend_stamina(ATTACK_STAMINA_COST):
+func _can_use(item: CombatEquipment) -> bool:
+	return _player_turn and _remaining_uses.has(item) \
+		and item.action != CombatEquipment.Action.GUARD \
+		and (item.max_uses == 0 or _remaining_uses[item] > 0) \
+		and hero.current_stamina >= item.energy_cost
+
+
+func _on_item_pressed(item: CombatEquipment) -> void:
+	if not _can_use(item):
 		return
+	if item.energy_cost > 0 and not hero.spend_stamina(item.energy_cost):
+		push_error("Equipment energy cost could not be paid: %s." % item.display_name)
+		return
+	if item.max_uses > 0:
+		_remaining_uses[item] -= 1
 	_set_actions_enabled(false)
-	_message_label.text = "%s attaque !" % hero.data.display_name
-	await hero.strike(enemy, hero_attack)
-	await _finish_player_turn()
-
-
-func _on_heal_pressed() -> void:
-	_set_actions_enabled(false)
-	_message_label.text = "%s se soigne." % hero.data.display_name
-	hero.heal(HERO_HEAL_AMOUNT)
-	await hero.play_pulse(Color(0.4, 1.0, 0.5))
-	await _finish_player_turn()
-
-
-func _on_rest_pressed() -> void:
-	_set_actions_enabled(false)
-	_message_label.text = "%s se repose." % hero.data.display_name
-	hero.restore_stamina(HERO_REST_STAMINA)
-	await hero.play_pulse(Color(1.0, 0.9, 0.4))
+	match item.action:
+		CombatEquipment.Action.ATTACK:
+			_message_label.text = "%s attaque !" % hero.data.display_name
+			await hero.strike(enemy, hero_attack)
+		CombatEquipment.Action.RECOVER:
+			_message_label.text = "%s utilise : %s." % [hero.data.display_name, item.display_name]
+			if item.health_gain > 0:
+				hero.heal(item.health_gain)
+			hero.restore_stamina(item.energy_gain)
+			var pulse := Color(0.4, 1.0, 0.5) if item.health_gain > 0 else Color(1.0, 0.9, 0.4)
+			await hero.play_pulse(pulse)
 	await _finish_player_turn()
 
 

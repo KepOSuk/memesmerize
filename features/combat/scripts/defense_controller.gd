@@ -18,6 +18,8 @@ const COUNTER_TOLERANCE_MSEC: int = 150
 
 @export var defender: Combatant
 
+var guard_available: bool = false
+
 var _active: bool = false
 var _dodge_msec: int = -1
 var _parry_msec: int = -1
@@ -49,7 +51,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if _active:
-		defender.set_guarding(Input.is_action_pressed(ACTION_GUARD))
+		defender.set_guarding(_is_guard_requested())
 
 
 func _input(event: InputEvent) -> void:
@@ -81,12 +83,16 @@ func evaluate(attack: AttackData) -> AttackData.Outcome:
 		return AttackData.Outcome.PARRIED
 	if dodged:
 		return AttackData.Outcome.DODGED
-	if attack.is_blockable() and Input.is_action_pressed(ACTION_GUARD):
+	if attack.is_blockable() and _is_guard_requested():
 		if defender.spend_stamina(attack.block_cost()):
 			return AttackData.Outcome.BLOCKED
 		defender.spend_stamina(defender.current_stamina)
 		defender.show_popup("Garde brisée !", Color(1.0, 0.5, 0.2))
 	return AttackData.Outcome.HIT
+
+
+func _is_guard_requested() -> bool:
+	return guard_available and Input.is_action_pressed(ACTION_GUARD)
 
 
 ## Shows the counter cue and returns true if the player pressed the counter key on time.

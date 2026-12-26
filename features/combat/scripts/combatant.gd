@@ -11,6 +11,7 @@ const AURA_POINTS: int = 24
 const SPRITE_HEIGHT: float = 108.0
 const BREATH_SCALE: float = 1.03
 const BREATH_HALF_DURATION: float = 1.2
+const GUARD_FRAME_DURATION: float = 0.03
 const ATTACK_ANIMATION: StringName = &"attack"
 const APPROACH_DURATION: float = 0.6
 const RETURN_DURATION: float = 0.4
@@ -22,6 +23,8 @@ const RETURN_DURATION: float = 0.4
 var hit_resolver: Callable = Callable()
 var _aura_tween: Tween
 var _breathing_tween: Tween
+var _guard_tween: Tween
+var _guarding: bool = false
 var _active_visual_animations: int = 0
 
 var current_health: int = 0
@@ -59,6 +62,7 @@ func _ready() -> void:
 
 func _setup_sprite() -> void:
 	if data.texture == null:
+		assert(data.guard_frames.is_empty(), "Combatant '%s' needs an idle texture for its guard." % name)
 		assert(data.attack_frames == null, "Combatant '%s' needs an idle texture for its attack animation." % name)
 		assert(data.approach_frames.is_empty(), "Combatant '%s' needs an idle texture for its approach animation." % name)
 		return
@@ -67,6 +71,9 @@ func _setup_sprite() -> void:
 	_sprite.texture = data.texture
 	var sprite_scale: float = SPRITE_HEIGHT / bounds.size.y
 	_sprite.scale = Vector2.ONE * sprite_scale
+	for frame in data.guard_frames:
+		assert(frame != null and frame.get_size() == data.texture.get_size(),
+			"Combatant '%s' needs guard frames matching the idle texture size." % name)
 	if data.attack_frames != null:
 		assert(data.attack_frames.has_animation(ATTACK_ANIMATION), "Combatant '%s' needs an attack animation." % name)
 		var count: int = data.attack_frames.get_frame_count(ATTACK_ANIMATION)
@@ -122,6 +129,7 @@ func take_damage(amount: int) -> void:
 	current_health = maxi(current_health - amount, 0)
 	health_changed.emit(current_health, data.max_health)
 	if current_health == 0:
+		set_guarding(false)
 		_stop_breathing()
 		died.emit()
 
@@ -250,6 +258,10 @@ func receive_attack(attack: AttackData, direction: float) -> AttackData.Outcome:
 			take_damage(attack.damage)
 			play_hit(direction, attack.power)
 		AttackData.Outcome.BLOCKED:
+			if not data.guard_frames.is_empty():
+				set_guarding(true)
+				_guard_tween.kill()
+				_sprite.texture = data.guard_frames.back()
 			show_popup("Bloqué", Color(0.6, 0.8, 1.0))
 			_recoil(direction, 0.5, Color(0.6, 0.8, 1.0))
 		AttackData.Outcome.DODGED:
@@ -262,7 +274,39 @@ func receive_attack(attack: AttackData, direction: float) -> AttackData.Outcome:
 
 
 func set_guarding(guarding: bool) -> void:
-	_shield.visible = guarding
+	guarding = guarding and is_alive()
+	if data.guard_frames.is_empty():
+		_shield.visible = guarding
+		return
+	if not is_alive() and _guard_tween != null:
+		_guard_tween.kill()
+		_finish_guard()
+		return
+	if guarding == _guarding:
+		return
+	_guarding = guarding
+	if _guard_tween != null:
+		_guard_tween.kill()
+	else:
+		_begin_visual_animation()
+	var current: int = data.guard_frames.find(_sprite.texture)
+	if guarding and current == data.guard_frames.size() - 1:
+		return
+	_guard_tween = create_tween()
+	var step: int = 1 if guarding else -1
+	var stop: int = data.guard_frames.size() if guarding else -1
+	for index in range(current + step, stop, step):
+		var frame: Texture2D = data.guard_frames[index]
+		_guard_tween.tween_callback(_sprite.set_texture.bind(frame)).set_delay(GUARD_FRAME_DURATION)
+	if not guarding:
+		_guard_tween.tween_callback(_finish_guard).set_delay(GUARD_FRAME_DURATION)
+
+
+func _finish_guard() -> void:
+	_guarding = false
+	_guard_tween = null
+	_sprite.texture = data.texture
+	_end_visual_animation()
 
 
 func show_popup(text: String, color: Color) -> void:

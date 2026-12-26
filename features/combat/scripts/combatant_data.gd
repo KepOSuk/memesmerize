@@ -7,6 +7,9 @@ extends Resource
 @export var body_color: Color = Color.WHITE
 @export var accent_color: Color = Color.GRAY
 @export var texture: Texture2D
+## Poses after idle, ending with the held guard. Uses the idle texture's scale and anchor.
+@export var guard_frames: Array[Texture2D] = []
 @export var approach_frames: Array[Texture2D] = []
 @export var attack_frames: SpriteFrames
 @export var attack_impact_frame: int = 0
+@export var equipment: Array[CombatEquipment] = []

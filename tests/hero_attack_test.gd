@@ -39,6 +39,7 @@ func _run() -> void:
 	hero.data.approach_frames = []
 	await _check_strike(hero, enemy, attack, false)
 	hero.data.approach_frames = approach_frames
+	await _check_guard(battle)
 	await _check_enemy_strike(hero, enemy)
 
 	battle.queue_free()
@@ -105,6 +106,50 @@ func _check_strike(hero: Combatant, enemy: Combatant, attack: AttackData, expect
 		expected_frames.append(index)
 	expected_frames.append(0)
 	_check(_observed_frames == expected_frames, "The attack must play all frames in order: %s" % [_observed_frames])
+
+
+func _check_guard(battle: Battle) -> void:
+	var hero: Combatant = battle.hero
+	var sprite: Sprite2D = hero.get_node("Visual/SpriteVisual/Sprite")
+	var shield: Polygon2D = hero.get_node("Visual/Shield")
+	var observed: Array[int] = []
+	battle.defense.set_active(true)
+	Input.action_press(DefenseController.ACTION_GUARD)
+	for i in 13:
+		await process_frame
+		var index: int = hero.data.guard_frames.find(sprite.texture)
+		if index >= 0 and (observed.is_empty() or observed.back() != index):
+			observed.append(index)
+	_check(observed == [0, 1, 2, 3, 4], "Guard should draw the lid once in order.")
+	_check(not shield.visible and sprite.texture == hero.data.guard_frames.back(),
+		"Holding guard should keep the lid raised instead of the polygon.")
+	Input.action_release(DefenseController.ACTION_GUARD)
+	observed.clear()
+	for i in 13:
+		await process_frame
+		var index: int = hero.data.guard_frames.find(sprite.texture)
+		if observed.is_empty() or observed.back() != index:
+			observed.append(index)
+	_check(observed == [4, 3, 2, 1, 0, -1], "Release should reverse all guard poses: %s" % [observed])
+	_check(sprite.texture == hero.data.texture, "Releasing guard should restore idle.")
+	Input.action_press(DefenseController.ACTION_GUARD)
+	for i in 6:
+		await process_frame
+	var partial: int = hero.data.guard_frames.find(sprite.texture)
+	_check(partial > 0 and partial < 4, "Guard should be partially raised.")
+	Input.action_release(DefenseController.ACTION_GUARD)
+	for i in 3:
+		await process_frame
+	_check(hero.data.guard_frames.find(sprite.texture) == partial - 1,
+		"Early release should reverse from the current pose.")
+	Input.action_press(DefenseController.ACTION_GUARD)
+	var outcome: AttackData.Outcome = hero.receive_attack(battle.enemy_heavy, -1.0)
+	_check(outcome == AttackData.Outcome.BLOCKED and sprite.texture == hero.data.guard_frames.back(),
+		"A last-moment block should raise the lid immediately.")
+	battle.defense.set_active(false)
+	Input.action_release(DefenseController.ACTION_GUARD)
+	await create_timer(0.4).timeout
+	_check(sprite.texture == hero.data.texture, "Guard frames must not resume after defense ends.")
 
 
 func _check_enemy_strike(hero: Combatant, enemy: Combatant) -> void:

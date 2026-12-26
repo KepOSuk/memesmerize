@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://features/combat/resources/goblin_double_second.tres" id="9"]
 [ext_resource type="Resource" path="res://features/combat/resources/goblin_heavy.tres" id="10"]
 [ext_resource type="Texture2D" path="res://features/combat/assets/city_street_background.png" id="11"]
+[ext_resource type="Script" path="res://features/combat/scripts/equipment_grid.gd" id="12"]
 
 [node name="Battle" type="Node2D" node_paths=PackedStringArray("hero", "enemy", "defense")]
 script = ExtResource("4")
@@ -59,9 +60,9 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -480.0
-offset_top = -130.0
+offset_top = -76.0
 offset_right = 480.0
-offset_bottom = -90.0
+offset_bottom = -36.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_font_sizes/font_size = 16
@@ -83,35 +84,22 @@ theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 
-[node name="Actions" type="HBoxContainer" parent="Ui"]
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -330.0
-offset_top = -80.0
-offset_right = 330.0
-offset_bottom = -30.0
-grow_horizontal = 2
-grow_vertical = 0
-theme_override_constants/separation = 12
-alignment = 1
+[node name="EquipmentTitle" type="Label" parent="Ui"]
+offset_left = 24.0
+offset_top = 22.0
+offset_right = 312.0
+offset_bottom = 46.0
+theme_override_colors/font_outline_color = Color(0.08, 0.08, 0.1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "Équipement"
 
-[node name="AttackButton" type="Button" parent="Ui/Actions"]
+[node name="EquipmentGrid" type="Control" parent="Ui"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 50)
-layout_mode = 2
-
-[node name="HealButton" type="Button" parent="Ui/Actions"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 50)
-layout_mode = 2
-
-[node name="RestButton" type="Button" parent="Ui/Actions"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 50)
-layout_mode = 2
+offset_left = 24.0
+offset_top = 50.0
+mouse_filter = 2
+script = ExtResource("12")
 
 [node name="EndScreen" type="CenterContainer" parent="Ui"]
 unique_name_in_owner = true
