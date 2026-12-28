@@ -111,6 +111,10 @@ func _check_strike(hero: Combatant, enemy: Combatant, attack: AttackData, expect
 
 func _check_guard(battle: Battle) -> void:
 	var hero: Combatant = battle.hero
+	var heavy: AttackData = preload("res://features/combat/resources/goblin_heavy.tres").duplicate()
+	heavy.accuracy = 1.0
+	var combo_first: AttackData = preload("res://features/combat/resources/goblin_double_first.tres")
+	var combo_second: AttackData = preload("res://features/combat/resources/goblin_double_second.tres")
 	var sprite: Sprite2D = hero.get_node("Visual/SpriteVisual/Sprite")
 	var shield: Polygon2D = hero.get_node("Visual/Shield")
 	var observed: Array[int] = []
@@ -144,9 +148,19 @@ func _check_guard(battle: Battle) -> void:
 	_check(hero.data.guard_frames.find(sprite.texture) == partial - 1,
 		"Early release should reverse from the current pose.")
 	Input.action_press(DefenseController.ACTION_GUARD)
-	var outcome: AttackData.Outcome = hero.receive_attack(battle.enemy_heavy, -1.0)
+	var outcome: AttackData.Outcome = hero.receive_attack(heavy, -1.0)
 	_check(outcome == AttackData.Outcome.BLOCKED and sprite.texture == hero.data.guard_frames.back(),
 		"A last-moment block should raise the lid immediately.")
+	_check(hero.current_stamina == 30, "Blocking red must spend exactly 30 energy.")
+	_check(battle.defense.evaluate(combo_first) == AttackData.Outcome.HIT
+		and hero.current_stamina == 30, "Yellow cannot be blocked and must not charge for guard.")
+	_check(battle.defense.evaluate(combo_second) == AttackData.Outcome.BLOCKED
+		and hero.current_stamina == 20, "Blocking blue must spend exactly 10 energy.")
+	var health: int = hero.current_health
+	outcome = hero.receive_attack(heavy, -1.0)
+	_check(outcome == AttackData.Outcome.HIT and hero.current_stamina == 0
+		and hero.current_health == health - heavy.damage,
+		"A broken guard must spend only the remaining energy and let the full hit through.")
 	battle.defense.set_active(false)
 	Input.action_release(DefenseController.ACTION_GUARD)
 	await create_timer(0.4).timeout
@@ -154,7 +168,8 @@ func _check_guard(battle: Battle) -> void:
 
 
 func _check_enemy_strike(hero: Combatant, enemy: Combatant) -> void:
-	var attack: AttackData = load("res://features/combat/resources/goblin_heavy.tres")
+	var attack: AttackData = preload("res://features/combat/resources/goblin_heavy.tres").duplicate()
+	attack.accuracy = 1.0
 	var visual: Node2D = enemy.get_node("Visual")
 	var starting_health: int = hero.current_health
 	hero.hit_resolver = Callable()

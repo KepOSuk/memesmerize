@@ -57,11 +57,14 @@ polygon = PackedVector2Array(42, -100, 54, -92, 54, -44, 42, -28, 34, -44, 34, -
 unique_name_in_owner = true
 script = ExtResource("2")
 
-[node name="Hud" type="Control" parent="."]
+[node name="Hud" type="Button" parent="."]
 unique_name_in_owner = true
 offset_left = -105.0
 offset_top = 10.0
 offset_right = 105.0
 offset_bottom = 99.0
 mouse_filter = 2
+focus_mode = 0
+disabled = true
+flat = true
 script = ExtResource("3")

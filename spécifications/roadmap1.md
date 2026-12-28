@@ -151,7 +151,7 @@ Après une victoire, la récompense peut inclure de l'or et une sélection d'obj
 | Canette de bière sans alcool | 8 |
 | Bière d'abbaye en canette | 40 |
 
-Avec un budget de 100, pomme et deux canettes totalisent 63 ; bouclier et canette à 8 totalisent 98 et sont autorisés ; bouclier et pomme totalisent 105 et sont refusés. Le traitement des objets non retenus et les règles de sélection des doublons restent à préciser.
+Avec un budget de 100, pomme et deux canettes de valeurs 8 et 40 totalisent 63 ; bouclier et canette à 8 totalisent 98 et sont autorisés ; bouclier et pomme totalisent 105 et sont refusés. Chaque exemplaire proposé peut être sélectionné une fois, même si plusieurs exemplaires du même objet sont proposés. Les objets non retenus sont perdus sans compensation.
 
 ## 7. Progression entre les runs
 
@@ -174,69 +174,86 @@ Chaque phase doit laisser une version jouable. Les chantiers du premier jalon pe
 
 ### Phase 0 — Stabiliser le prototype
 
-- [ ] Documenter l'ATB, l'énergie et les fenêtres de défense existantes.
-- [ ] Vérifier la séparation des données héros/ennemis et centraliser les calculs de dégâts et de coûts encore dispersés.
-- [ ] Expliciter les états du combat, ajouter des logs lisibles et vérifier le flux menu → combat → résultat → menu.
+- [x] Documenter l'ATB, l'énergie et les fenêtres de défense existantes.
+- [x] Vérifier la séparation des données héros/ennemis et centraliser les calculs de dégâts et de coûts encore dispersés.
+- [x] Expliciter les états du combat, ajouter des logs lisibles et vérifier le flux menu → combat → résultat → menu.
 
 **Critère de sortie :** un duel complet est rejouable sans blocage ni coût incorrect.
 
+Le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#vérification-du-duel) décrit les règles du prototype et la commande pour rejouer le test de victoire, défaite et retour au menu.
+
 ### Phase 1 — Généraliser les données et l'horloge de combat
 
-- [ ] Consolider les définitions d'attaques, d'équipements et d'ennemis avec des identifiants stables, des tags et des descriptions.
-- [ ] Définir les événements de combat et l'horloge suspendue, sans suspendre les fenêtres de défense.
-- [ ] Préparer un scénario de test pour essayer différentes données sans changer l'équilibrage du prototype.
+- [x] Consolider les définitions d'attaques, d'équipements et d'ennemis avec des identifiants stables, des tags et des descriptions.
+- [x] Définir les événements de combat et l'horloge suspendue, sans suspendre les fenêtres de défense.
+- [x] Préparer un scénario de test pour essayer différentes données sans changer l'équilibrage du prototype.
 
 **Critère de sortie :** une attaque ou un équipement simple s'ajoute par les données ; le temps de combat ne progresse ni pendant le choix ni pendant les animations.
 
+Le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#ajouter-ou-essayer-des-données-de-combat) documente la configuration, les événements et le scénario isolé.
+
 ### Phase 2 — Multi-ennemis et ciblage
 
-- [ ] Gérer des collections de combattants, les tours ATB, le ciblage individuel, les attaques de zone et le HUD des cibles.
-- [ ] Appliquer une répartition de zone uniforme avant les modificateurs individuels et préparer le même traitement pour l'ETD.
-- [ ] Ne déclarer la victoire qu'une fois tous les ennemis vaincus.
+- [x] Gérer des collections de combattants, les tours ATB, le ciblage individuel, les attaques de zone et le HUD des cibles.
+- [x] Appliquer une répartition de zone uniforme avant les modificateurs individuels et préparer le même traitement pour l'ETD.
+- [x] Ne déclarer la victoire qu'une fois tous les ennemis vaincus.
 
 **Critère de sortie :** un combat contre 1 à 3 ennemis fonctionne avec des attaques ciblées et de zone.
 
+Le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#ciblage-et-attaques-de-zone) décrit les combats accessibles depuis le menu et la règle de répartition actuelle.
+
 ### Phase 3 — Énergie ennemie et ETD
 
-- [ ] Donner une réserve d'énergie aux ennemis et appliquer les coûts de leurs attaques.
-- [ ] Ajouter l'ETD par ennemi, les trois familles d'attaques et la stabilisation.
-- [ ] Implémenter le seuil, le bonus de dégâts indépendant de la jauge, la décroissance sur l'horloge de combat et le retour à la valeur de référence à zéro.
-- [ ] Afficher la jauge et la vulnérabilité ; tester le cycle ETD et la répartition des effets de zone.
+- [x] Donner une réserve d'énergie aux ennemis et appliquer les coûts de leurs attaques.
+- [x] Ajouter l'ETD par ennemi, les trois familles d'attaques et la stabilisation.
+- [x] Implémenter le seuil, le bonus de dégâts indépendant de la jauge, la décroissance sur l'horloge de combat et le retour à la valeur de référence à zéro.
+- [x] Afficher la jauge et la vulnérabilité ; tester le cycle ETD et la répartition des effets de zone.
 
 **Critère de sortie :** deux ennemis aux profils ETD différents favorisent des stratégies distinctes, et le bonus ne subsiste pas après la sortie d'ETD.
 
+Le héros et les ennemis régénèrent de l'énergie sur l'horloge de combat à un taux configurable. Un ennemi qui ne peut payer aucune séquence complète consomme son tour pour récupérer de l'énergie. Le coup qui franchit le seuil profite immédiatement de la vulnérabilité. Voir le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#etd-et-vulnérabilité).
+
 ### Phase 4 — Statuts, précision et déclencheurs
 
-- [ ] Définir les effets par leurs données et ajouter la brûlure et l'aveuglement comme premiers statuts.
-- [ ] Résoudre les défenses réussies avant le jet de précision et gérer le cumul, l'expiration, le retrait et les éventuelles immunités.
-- [ ] Vérifier qu'un jet de précision peut échouer sans défense et que les délais n'avancent qu'entre les actions.
+- [x] Définir les effets par leurs données et ajouter la brûlure et l'aveuglement comme premiers statuts.
+- [x] Résoudre les défenses réussies avant le jet de précision et gérer le cumul, l'expiration, le retrait et les éventuelles immunités.
+- [x] Vérifier qu'un jet de précision peut échouer sans défense et que les délais n'avancent qu'entre les actions.
 
 **Critère de sortie :** un nouvel effet simple se définit par les données ; une défense réussie empêche le coup même s'il aurait touché au jet de précision.
 
+Le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#statuts-et-précision) décrit les deux statuts configurés, leurs règles et le scénario de test.
+
 ### Phase 5 — Grille et auras à motifs
 
-- [ ] Conserver la grille 8 × 7 et formaliser l'occupation des cases et les coordonnées des motifs.
-- [ ] Détecter les objets couverts, recalculer les auras au placement et couvrir les effets passifs et à l'activation d'un objet.
-- [ ] Tester une aura non adjacente ou discontinue, la canette temporelle, les règles de cumul et les planchers ; afficher les synergies dans l'interface.
+- [x] Conserver la grille 8 × 7 et formaliser l'occupation des cases et les coordonnées des motifs.
+- [x] Détecter les objets couverts, recalculer les auras au placement et couvrir les effets passifs et à l'activation d'un objet.
+- [x] Tester une aura non adjacente ou discontinue, la canette temporelle, les règles de cumul et le plancher d'intervalle ; afficher les synergies dans l'interface.
+- [x] Afficher sur la fiche de chaque combattant une icône par statut actif avec son nombre de cumuls. Au survol, indiquer l'effet et la durée restante sur l'horloge de combat. Retirer l'icône à l'expiration ou au retrait du statut.
 
-**Critère de sortie :** déplacer un objet modifie les effets selon les cases du motif, sans cumul fantôme ni double déclenchement.
+**Critère de sortie :** déplacer un objet modifie les effets selon les cases du motif, sans cumul fantôme ni double déclenchement ; les fiches reflètent les statuts actifs et leurs cumuls.
+
+Le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#grille-et-synergies) décrit le déplacement, les motifs visibles et les synergies jouables.
 
 ### Phase 6 — PA et attaques alternatives
 
-- [ ] Plafonner les PA à 1 et les restaurer à chaque remplissage ATB du héros.
-- [ ] Séparer les coûts en PA et en énergie de la durée ATB ; ajouter la classique, la pichenette et les variantes ×2 et ×3.
-- [ ] Vérifier que la contrepartie des variantes n'affecte que le prochain cycle et que ses déclencheurs s'exécutent à la fin effective de ce cycle.
-- [ ] Enregistrer l'usage nécessaire à la maîtrise de l'équipement, en préparation de la sauvegarde de profil.
+- [x] Plafonner les PA à 1 et les restaurer à chaque remplissage ATB du héros.
+- [x] Séparer les coûts en PA et en énergie de la durée ATB ; ajouter la classique, la pichenette et les variantes ×2 et ×3.
+- [x] Vérifier que la contrepartie des variantes n'affecte que le prochain cycle et que ses déclencheurs s'exécutent à la fin effective de ce cycle.
+- [x] Enregistrer l'usage nécessaire à la maîtrise de l'équipement, en préparation de la sauvegarde de profil.
 
 **Critère de sortie :** les variantes d'un même équipement se distinguent par leurs effets et leurs coûts, et la durée ATB revient à sa valeur normale après le cycle modifié, hors autres effets actifs.
 
+Le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#pa-et-attaques-alternatives) décrit les coûts, le cycle ATB modifié et le suivi de maîtrise en session.
+
 ### Phase 7 — Récompenses et sélection de loot
 
-- [ ] Définir l'or gagné, les objets proposés et le budget de sélection comme données séparées.
-- [ ] Présenter les récompenses après une victoire et valider le choix sans dépenser l'or du joueur.
-- [ ] Préciser le traitement des doublons et des objets non retenus ; assurer le transfert vers l'inventaire disponible.
+- [x] Définir l'or gagné, les objets proposés et le budget de sélection comme données séparées.
+- [x] Présenter les récompenses après une victoire et valider le choix sans dépenser l'or du joueur.
+- [x] Préciser le traitement des doublons et des objets non retenus ; assurer le transfert vers l'inventaire disponible.
 
 **Critère de sortie :** le joueur récupère le loot choisi sans dépasser le budget ni débiter sa bourse.
+
+Le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#récompenses-et-sélection-de-loot) décrit la récompense du prototype et la réserve consultable au menu.
 
 ### Phase 8 — Sac et préparation hors combat
 

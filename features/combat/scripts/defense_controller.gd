@@ -83,10 +83,12 @@ func evaluate(attack: AttackData) -> AttackData.Outcome:
 		return AttackData.Outcome.PARRIED
 	if dodged:
 		return AttackData.Outcome.DODGED
-	if attack.is_blockable() and _is_guard_requested():
-		if defender.spend_stamina(attack.block_cost()):
+	var guard_cost: int = attack.block_cost()
+	if guard_cost > 0 and _is_guard_requested():
+		if defender.spend_stamina(guard_cost):
 			return AttackData.Outcome.BLOCKED
 		defender.spend_stamina(defender.current_stamina)
+		print("[Combat] %s : garde brisée." % defender.data.display_name)
 		defender.show_popup("Garde brisée !", Color(1.0, 0.5, 0.2))
 	return AttackData.Outcome.HIT
 

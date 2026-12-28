@@ -4,7 +4,13 @@
 
 [resource]
 script = ExtResource("1")
+id = &"riot_officer_heavy"
+display_name = "Coup puissant"
+tags = Array[StringName]([&"melee", &"heavy"])
+description = "Coup lourd à 90 % de précision que l’on peut esquiver ou bloquer."
 damage = 40
+accuracy = 0.9
+energy_cost = 18
 power = 1.6
 aura = 2
 telegraph = 1.0

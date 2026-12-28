@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://features/combat/scenes/battle.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://features/combat/scenes/combatant.tscn" id="2"]
+[ext_resource type="Resource" path="res://features/combat/resources/riot_patrol.tres" id="3"]
+
+[node name="Battle" node_paths=PackedStringArray("enemies") instance=ExtResource("1")]
+enemies = [NodePath("Enemy"), NodePath("Enemy2"), NodePath("Enemy3")]
+
+[node name="Enemy" parent="." index="2"]
+position = Vector2(585, 470)
+data = ExtResource("3")
+
+[node name="Enemy2" parent="." instance=ExtResource("2")]
+position = Vector2(810, 470)
+data = ExtResource("3")
+faces_left = true
+
+[node name="Enemy3" parent="." instance=ExtResource("2")]
+position = Vector2(1035, 470)
+data = ExtResource("3")
+faces_left = true

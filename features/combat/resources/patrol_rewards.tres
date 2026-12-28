@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="BattleRewards" format=3]
+
+[ext_resource type="Script" path="res://features/combat/scripts/battle_rewards.gd" id="Rewards"]
+[ext_resource type="Script" path="res://features/combat/scripts/loot_offer.gd" id="Offer"]
+[ext_resource type="Resource" path="res://features/combat/resources/loot_apple.tres" id="Apple"]
+[ext_resource type="Resource" path="res://features/combat/resources/loot_shield.tres" id="Shield"]
+[ext_resource type="Resource" path="res://features/combat/resources/loot_energy_can.tres" id="Can"]
+[ext_resource type="Resource" path="res://features/combat/resources/loot_chrono_can.tres" id="Chrono"]
+
+[sub_resource type="Resource" id="AppleOffer"]
+script = ExtResource("Offer")
+item = ExtResource("Apple")
+selection_value = 15
+
+[sub_resource type="Resource" id="ShieldOffer"]
+script = ExtResource("Offer")
+item = ExtResource("Shield")
+selection_value = 90
+
+[sub_resource type="Resource" id="CanOffer"]
+script = ExtResource("Offer")
+item = ExtResource("Can")
+selection_value = 8
+
+[sub_resource type="Resource" id="ChronoOffer"]
+script = ExtResource("Offer")
+item = ExtResource("Chrono")
+selection_value = 40
+
+[resource]
+script = ExtResource("Rewards")
+gold = 25
+selection_budget = 100
+offers = Array[ExtResource("Offer")]([SubResource("AppleOffer"), SubResource("ShieldOffer"), SubResource("CanOffer"), SubResource("ChronoOffer"), SubResource("CanOffer")])

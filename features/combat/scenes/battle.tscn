@@ -5,24 +5,17 @@
 [ext_resource type="Resource" path="res://features/combat/resources/goblin_data.tres" id="3"]
 [ext_resource type="Script" path="res://features/combat/scripts/battle.gd" id="4"]
 [ext_resource type="Script" path="res://features/combat/scripts/defense_controller.gd" id="5"]
-[ext_resource type="Resource" path="res://features/combat/resources/hero_attack.tres" id="6"]
-[ext_resource type="Resource" path="res://features/combat/resources/hero_counter.tres" id="7"]
-[ext_resource type="Resource" path="res://features/combat/resources/goblin_double_first.tres" id="8"]
-[ext_resource type="Resource" path="res://features/combat/resources/goblin_double_second.tres" id="9"]
-[ext_resource type="Resource" path="res://features/combat/resources/goblin_heavy.tres" id="10"]
 [ext_resource type="Texture2D" path="res://features/combat/assets/city_street_background.png" id="11"]
 [ext_resource type="Script" path="res://features/combat/scripts/equipment_grid.gd" id="12"]
+[ext_resource type="Resource" path="res://features/combat/resources/patrol_rewards.tres" id="13"]
+[ext_resource type="Script" path="res://features/combat/scripts/loot_selection.gd" id="14"]
 
-[node name="Battle" type="Node2D" node_paths=PackedStringArray("hero", "enemy", "defense")]
+[node name="Battle" type="Node2D" node_paths=PackedStringArray("hero", "enemies", "defense")]
 script = ExtResource("4")
 hero = NodePath("Hero")
-enemy = NodePath("Enemy")
+enemies = [NodePath("Enemy")]
 defense = NodePath("Defense")
-hero_attack = ExtResource("6")
-hero_counter = ExtResource("7")
-enemy_combo_first = ExtResource("8")
-enemy_combo_second = ExtResource("9")
-enemy_heavy = ExtResource("10")
+rewards = ExtResource("13")
 
 [node name="Background" type="CanvasLayer" parent="."]
 layer = -1
@@ -60,9 +53,9 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -480.0
-offset_top = -76.0
+offset_top = -60.0
 offset_right = 480.0
-offset_bottom = -36.0
+offset_bottom = -20.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_font_sizes/font_size = 16
@@ -85,6 +78,7 @@ theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 
 [node name="EquipmentTitle" type="Label" parent="Ui"]
+unique_name_in_owner = true
 offset_left = 24.0
 offset_top = 22.0
 offset_right = 312.0
@@ -92,7 +86,7 @@ offset_bottom = 46.0
 theme_override_colors/font_outline_color = Color(0.08, 0.08, 0.1, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 18
-text = "Équipement"
+text = "Équipement · 0/1 PA"
 
 [node name="EquipmentGrid" type="Control" parent="Ui"]
 unique_name_in_owner = true
@@ -110,7 +104,7 @@ offset_bottom = 346.0
 disabled = true
 text = "Passer"
 
-[node name="EndScreen" type="CenterContainer" parent="Ui"]
+[node name="EndScreen" type="Control" parent="Ui"]
 unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0
@@ -118,17 +112,43 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Box" type="VBoxContainer" parent="Ui/EndScreen"]
+[node name="Backdrop" type="ColorRect" parent="Ui/EndScreen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.055, 0.063, 0.1, 0.92)
+
+[node name="Center" type="CenterContainer" parent="Ui/EndScreen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Box" type="VBoxContainer" parent="Ui/EndScreen/Center"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="EndLabel" type="Label" parent="Ui/EndScreen/Box"]
+[node name="EndLabel" type="Label" parent="Ui/EndScreen/Center/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 64
 horizontal_alignment = 1
 
-[node name="MenuButton" type="Button" parent="Ui/EndScreen/Box"]
+[node name="LootSelection" type="VBoxContainer" parent="Ui/EndScreen/Center/Box"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("14")
+
+[node name="GoldLabel" type="Label" parent="Ui/EndScreen/Center/Box/LootSelection"]
+layout_mode = 2
+
+[node name="BudgetLabel" type="Label" parent="Ui/EndScreen/Center/Box/LootSelection"]
+layout_mode = 2
+
+[node name="MenuButton" type="Button" parent="Ui/EndScreen/Center/Box"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 50)
 layout_mode = 2

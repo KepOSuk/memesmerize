@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="CombatEquipment" format=3]
+
+[ext_resource type="Script" path="res://features/combat/scripts/combat_equipment.gd" id="1"]
+[ext_resource type="Script" path="res://features/combat/scripts/equipment_aura.gd" id="2"]
+[ext_resource type="Texture2D" path="res://features/combat/assets/equipment/chrono_can.svg" id="3"]
+
+[sub_resource type="Resource" id="ChronoHaste"]
+script = ExtResource("2")
+offsets = Array[Vector2i]([Vector2i(-3, 0), Vector2i(-3, 1), Vector2i(-1, 2)])
+required_tag = &"drink"
+effect = 1
+amount = 15
+max_stacks = 3
+
+[sub_resource type="Resource" id="ChronoActivation"]
+script = ExtResource("2")
+offsets = Array[Vector2i]([Vector2i(-2, -3), Vector2i(0, -3)])
+required_tag = &"weapon"
+effect = 2
+amount = 2
+max_stacks = 2
+
+[resource]
+script = ExtResource("1")
+id = &"chrono_can"
+display_name = "Canette temporelle"
+tags = Array[StringName]([&"drink"])
+icon = ExtResource("3")
+footprint = Rect2i(6, 3, 1, 2)
+action = 3
+energy_gain = 4
+auras = Array[ExtResource("2")]([SubResource("ChronoHaste"), SubResource("ChronoActivation")])

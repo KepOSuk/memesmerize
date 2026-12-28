@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CombatEquipment" format=3]
+
+[ext_resource type="Script" path="res://features/combat/scripts/combat_equipment.gd" id="1"]
+[ext_resource type="Texture2D" path="res://features/combat/assets/equipment/apple.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"apple"
+display_name = "Pomme"
+tags = Array[StringName]([&"consumable", &"food"])
+description = "Fruit à usage unique pour récupérer des PV et de l’énergie."
+icon = ExtResource("2")
+footprint = Rect2i(4, 4, 1, 1)
+action = 2
+health_gain = 20
+energy_gain = 10
+max_uses = 1
+consumed_when_empty = true

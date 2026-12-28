@@ -4,6 +4,8 @@ extends Node2D
 signal health_changed(current_health: int, max_health: int)
 signal stamina_changed(current_stamina: int, max_stamina: int)
 signal died
+signal target_requested
+signal attack_resolved(target: Combatant, attack: AttackData, outcome: AttackData.Outcome)
 
 const JUMP_HEIGHT: float = 70.0
 const STRIKE_STOP_DISTANCE: float = 90.0
@@ -29,6 +31,15 @@ var _active_visual_animations: int = 0
 
 var current_health: int = 0
 var current_stamina: int = 0
+var etd: EtdState
+var _statuses := CombatStatusState.new()
+var energy_regen_per_second: float:
+	set(value):
+		if not is_finite(value) or value < 0.0:
+			push_error("Energy regeneration must be finite and non-negative.")
+			return
+		energy_regen_per_second = value
+var _energy_progress: float = 0.0
 
 @onready var _visual: Node2D = %Visual
 @onready var _placeholder: Node2D = %Placeholder
@@ -46,6 +57,7 @@ func _ready() -> void:
 	assert(data != null, "Combatant '%s' needs a CombatantData resource." % name)
 	current_health = data.max_health
 	current_stamina = data.max_stamina
+	energy_regen_per_second = data.energy_regen_per_second
 	_visual.scale.x = -1.0 if faces_left else 1.0
 	_body.color = data.body_color
 	_weapon.color = data.accent_color
@@ -55,6 +67,12 @@ func _ready() -> void:
 	stamina_changed.connect(_hud.set_stamina)
 	_hud.set_health(current_health, data.max_health)
 	_hud.set_stamina(current_stamina, data.max_stamina)
+	if data.etd_profile != null and data.etd_profile.is_valid():
+		etd = EtdState.new(data.etd_profile)
+		etd.changed.connect(_hud.set_etd)
+		etd.threshold_reached.connect(func() -> void: show_popup("Étourdi !", Color("#ff97cf")))
+		etd.publish()
+	_hud.pressed.connect(func() -> void: target_requested.emit())
 	_start_breathing()
 
 
@@ -127,15 +145,30 @@ func take_damage(amount: int) -> void:
 	current_health = maxi(current_health - amount, 0)
 	health_changed.emit(current_health, data.max_health)
 	if current_health == 0:
+		_statuses.clear()
+		_hud.set_statuses(_statuses.active_statuses())
+		if etd != null:
+			etd.clear()
 		set_guarding(false)
 		_stop_breathing()
 		died.emit()
 
 
+func can_spend_stamina(amount: int) -> bool:
+	return amount >= 0 and amount <= current_stamina
+
+
 func spend_stamina(amount: int) -> bool:
-	if amount <= 0 or amount > current_stamina:
+	if amount < 0:
+		push_error("Energy costs cannot be negative: %d." % amount)
 		return false
+	if not can_spend_stamina(amount):
+		return false
+	if amount == 0:
+		return true
 	current_stamina -= amount
+	print("[Combat] %s : -%d énergie (%d/%d)" % [
+		data.display_name, amount, current_stamina, data.max_stamina])
 	stamina_changed.emit(current_stamina, data.max_stamina)
 	return true
 
@@ -154,14 +187,63 @@ func heal(amount: int) -> void:
 func restore_stamina(amount: int) -> void:
 	if amount <= 0:
 		return
+	var previous: int = current_stamina
 	current_stamina = mini(current_stamina + amount, data.max_stamina)
+	if current_stamina == data.max_stamina:
+		_energy_progress = 0.0
+	if current_stamina > previous:
+		print("[Combat] %s : +%d énergie (%d/%d)" % [
+			data.display_name, current_stamina - previous, current_stamina, data.max_stamina])
 	stamina_changed.emit(current_stamina, data.max_stamina)
 
 
+func advance_combat_time(elapsed: float) -> void:
+	if not is_alive():
+		return
+	var had_statuses: bool = _statuses.has_statuses()
+	var status_damage: int = _statuses.advance(elapsed)
+	if status_damage > 0:
+		show_popup("−%d PV · Statut" % status_damage, Color("#ff985e"))
+		print("[Combat] %s : -%d PV (statut)" % [data.display_name, status_damage])
+		take_damage(status_damage)
+		if not is_alive():
+			return
+	if had_statuses:
+		_hud.set_statuses(_statuses.active_statuses())
+	if etd != null:
+		etd.advance(elapsed)
+	if current_stamina < data.max_stamina:
+		_energy_progress += elapsed * energy_regen_per_second
+		var whole_points: int = floori(_energy_progress + 1e-9)
+		if whole_points > 0:
+			_energy_progress = maxf(0.0, _energy_progress - whole_points)
+			restore_stamina(whole_points)
+
+
+func remove_status(id: StringName) -> bool:
+	if not _statuses.remove(id):
+		return false
+	_hud.set_statuses(_statuses.active_statuses())
+	return true
+
+
+func get_attack_accuracy(attack: AttackData) -> float:
+	return clampf(attack.accuracy - _statuses.accuracy_penalty(), 0.0, 1.0)
+
+
 ## Attacks the target using the configured animation or the default jump and lunge.
-func strike(target: Combatant, attack: AttackData) -> AttackData.Outcome:
+func strike(target: Combatant, attack: AttackData, bonus_damage: int = 0) -> AttackData.Outcome:
+	return await strike_group([target], attack, bonus_damage)
+
+
+## Resolves all targets at the same impact frame; the first guides the approach for melee attacks.
+func strike_group(targets: Array[Combatant], attack: AttackData, bonus_damage: int = 0) -> AttackData.Outcome:
+	if attack.stationary:
+		await play_pulse(Color(0.35, 0.9, 0.9))
+		return _resolve_impact(targets, attack, bonus_damage)
+	var target: Combatant = targets[0]
 	if data.attack_frames != null:
-		return await _strike_animated(target, attack)
+		return await _strike_animated(targets, attack, bonus_damage)
 	_begin_visual_animation()
 	var direction: float = signf(target.global_position.x - global_position.x)
 	var reach: float = absf(target.global_position.x - global_position.x) - STRIKE_STOP_DISTANCE
@@ -187,9 +269,7 @@ func strike(target: Combatant, attack: AttackData) -> AttackData.Outcome:
 	await jump.finished
 
 	_hide_aura()
-	var outcome: AttackData.Outcome = target.receive_attack(attack, direction)
-	if outcome == AttackData.Outcome.PARRIED or outcome == AttackData.Outcome.BLOCKED:
-		_flash(Color(1.0, 0.9, 0.5))
+	var outcome: AttackData.Outcome = _resolve_impact(targets, attack, bonus_damage)
 	await get_tree().create_timer(0.15).timeout
 
 	var back := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -200,8 +280,9 @@ func strike(target: Combatant, attack: AttackData) -> AttackData.Outcome:
 	return outcome
 
 
-func _strike_animated(target: Combatant, attack: AttackData) -> AttackData.Outcome:
+func _strike_animated(targets: Array[Combatant], attack: AttackData, bonus_damage: int) -> AttackData.Outcome:
 	_begin_visual_animation()
+	var target: Combatant = targets[0]
 	var direction: float = signf(target.global_position.x - global_position.x)
 	var reach: float = maxf(absf(target.global_position.x - global_position.x) - STRIKE_STOP_DISTANCE, 0.0)
 	var start: Vector2 = _visual.position
@@ -225,13 +306,14 @@ func _strike_animated(target: Combatant, attack: AttackData) -> AttackData.Outco
 	var frames: SpriteFrames = data.attack_frames
 	var frame_duration: float = 1.0 / frames.get_animation_speed(ATTACK_ANIMATION)
 	var outcome: AttackData.Outcome = AttackData.Outcome.HIT
-	for frame_index in range(1, frames.get_frame_count(ATTACK_ANIMATION)):
-		_sprite.texture = frames.get_frame_texture(ATTACK_ANIMATION, frame_index)
-		if frame_index == data.attack_impact_frame:
-			outcome = target.receive_attack(attack, direction)
-			if outcome == AttackData.Outcome.PARRIED or outcome == AttackData.Outcome.BLOCKED:
-				_flash(Color(1.0, 0.9, 0.5))
-		await get_tree().create_timer(frame_duration * frames.get_frame_duration(ATTACK_ANIMATION, frame_index)).timeout
+	for hit in attack.combo_hits:
+		if not target.is_alive():
+			break
+		for frame_index in range(1, frames.get_frame_count(ATTACK_ANIMATION)):
+			_sprite.texture = frames.get_frame_texture(ATTACK_ANIMATION, frame_index)
+			if frame_index == data.attack_impact_frame:
+				outcome = _resolve_impact(targets, attack, bonus_damage)
+			await get_tree().create_timer(frame_duration * frames.get_frame_duration(ATTACK_ANIMATION, frame_index)).timeout
 
 	_sprite.texture = data.texture
 	var back := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -246,15 +328,41 @@ func _set_approach_frame(progress: float) -> void:
 	_sprite.texture = data.approach_frames[frame_index]
 
 
-## Applies the attack to this combatant, giving `hit_resolver` (if any) a chance to avoid it.
-func receive_attack(attack: AttackData, direction: float) -> AttackData.Outcome:
+func _resolve_impact(targets: Array[Combatant], attack: AttackData, bonus_damage: int) -> AttackData.Outcome:
+	var primary_outcome: AttackData.Outcome = AttackData.Outcome.HIT
+	for index in targets.size():
+		var target: Combatant = targets[index]
+		var direction: float = signf(target.global_position.x - global_position.x)
+		var outcome: AttackData.Outcome = target.receive_attack(attack, direction, targets.size(), self, bonus_damage)
+		if index == 0:
+			primary_outcome = outcome
+		if outcome == AttackData.Outcome.PARRIED or outcome == AttackData.Outcome.BLOCKED:
+			_flash(Color(1.0, 0.9, 0.5))
+		attack_resolved.emit(target, attack, outcome)
+	return primary_outcome
+
+
+## Defends first, then rolls accuracy only if no reaction succeeded.
+func receive_attack(attack: AttackData, direction: float, target_count: int = 1,
+		attacker: Combatant = null, bonus_damage: int = 0) -> AttackData.Outcome:
+	var previous_health: int = current_health
 	var outcome: AttackData.Outcome = AttackData.Outcome.HIT
 	if hit_resolver.is_valid():
 		outcome = hit_resolver.call(attack)
+	if outcome == AttackData.Outcome.HIT:
+		var accuracy: float = attack.accuracy if attacker == null else attacker.get_attack_accuracy(attack)
+		if accuracy <= 0.0 or (accuracy < 1.0 and randf() >= accuracy):
+			outcome = AttackData.Outcome.MISSED
 	match outcome:
 		AttackData.Outcome.HIT:
-			take_damage(attack.damage)
+			var multiplier: float = 1.0
+			if etd != null and is_alive():
+				etd.apply_hit(attack, target_count)
+				multiplier = etd.damage_multiplier
+			take_damage(attack.damage_per_target(target_count, multiplier, bonus_damage))
 			play_hit(direction, attack.power)
+			if is_alive():
+				_apply_hit_statuses(attack)
 		AttackData.Outcome.BLOCKED:
 			if not data.guard_frames.is_empty():
 				set_guarding(true)
@@ -268,7 +376,27 @@ func receive_attack(attack: AttackData, direction: float) -> AttackData.Outcome:
 		AttackData.Outcome.PARRIED:
 			show_popup("Parade !", Color(1.0, 0.9, 0.3))
 			_flash(Color(1.0, 0.95, 0.6))
+		AttackData.Outcome.MISSED:
+			show_popup("Raté", Color(0.7, 0.7, 0.7))
+	print("[Combat] %s : %s (%d dégâts, %d/%d PV)" % [
+		data.display_name, AttackData.Outcome.keys()[outcome],
+		previous_health - current_health, current_health, data.max_health])
 	return outcome
+
+
+func _apply_hit_statuses(attack: AttackData) -> void:
+	var changed: bool = false
+	for status in attack.on_hit_statuses:
+		if status != null and data.status_immunities.has(status.id):
+			show_popup("Immunisé", Color(0.7, 0.7, 0.7))
+			continue
+		var stacks: int = _statuses.apply(status)
+		if stacks > 0:
+			changed = true
+			show_popup("%s ×%d" % [status.display_name, stacks], Color("#ff985e"))
+			print("[Combat] %s : %s ×%d (%s)" % [data.display_name, status.display_name, stacks, attack.id])
+	if changed:
+		_hud.set_statuses(_statuses.active_statuses())
 
 
 func set_guarding(guarding: bool) -> void:
@@ -403,3 +531,11 @@ func play_pulse(tint: Color) -> void:
 
 func set_atb_progress(progress: float) -> void:
 	_hud.set_atb(progress)
+
+
+func set_targetable(enabled: bool) -> void:
+	_hud.set_targetable(enabled)
+
+
+func set_selected_target(selected: bool) -> void:
+	_hud.set_selected_target(selected)

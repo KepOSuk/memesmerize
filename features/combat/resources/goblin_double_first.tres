@@ -4,7 +4,12 @@
 
 [resource]
 script = ExtResource("1")
+id = &"riot_officer_double_first"
+display_name = "Ouverture rapide"
+tags = Array[StringName]([&"melee", &"combo"])
+description = "Premier coup de l’enchaînement ; seule l’esquive est possible."
 damage = 18
+energy_cost = 8
 power = 0.6
 aura = 1
 telegraph = 0.6

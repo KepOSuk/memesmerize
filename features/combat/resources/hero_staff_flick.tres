@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://features/combat/scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"staff_flick"
+display_name = "Pichenette"
+tags = Array[StringName]([&"melee", &"staff", &"stabilization"])
+description = "3 dégâts et 3 ETD. Ralentit la décroissance de l'ETD."
+damage = 3
+energy_cost = 4
+etd_gain = 3.0
+etd_decay_multiplier = 0.25

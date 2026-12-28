@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CombatEquipment" format=3]
+
+[ext_resource type="Script" path="res://features/combat/scripts/combat_equipment.gd" id="Equipment"]
+[ext_resource type="Script" path="res://features/combat/scripts/attack_data.gd" id="Attack"]
+[ext_resource type="Texture2D" path="res://features/combat/assets/equipment/staff.png" id="Icon"]
+
+[sub_resource type="Resource" id="TrainingStrike"]
+script = ExtResource("Attack")
+id = &"training_strike"
+display_name = "Coup d'essai"
+tags = Array[StringName]([&"training"])
+description = "Coup configuré pour le scénario de test."
+damage = 7
+
+[resource]
+script = ExtResource("Equipment")
+id = &"training_weapon"
+display_name = "Bâton d'essai"
+tags = Array[StringName]([&"weapon", &"training"])
+description = "Arme utilisée uniquement par le scénario de test."
+icon = ExtResource("Icon")
+footprint = Rect2i(1, 1, 3, 1)
+attack = SubResource("TrainingStrike")
+energy_cost = 4

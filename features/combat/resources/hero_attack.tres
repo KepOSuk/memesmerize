@@ -4,7 +4,12 @@
 
 [resource]
 script = ExtResource("1")
+id = &"staff_strike"
+display_name = "Classique"
+tags = Array[StringName]([&"melee", &"staff"])
+description = "Attaque directe : 15 dégâts et 5 ETD."
 damage = 15
+etd_gain = 5.0
 power = 1.0
 aura = 0
 telegraph = 0.0

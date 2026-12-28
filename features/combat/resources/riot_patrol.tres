@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="CombatantData" format=3]
+
+[ext_resource type="Script" path="res://features/combat/scripts/combatant_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://features/combat/assets/Officier antiémeute en armure sombre.png" id="2"]
+[ext_resource type="Script" path="res://features/combat/scripts/attack_sequence.gd" id="Sequence"]
+[ext_resource type="Script" path="res://features/combat/scripts/attack_data.gd" id="Attack"]
+[ext_resource type="Resource" path="res://features/combat/resources/goblin_double_first.tres" id="First"]
+[ext_resource type="Script" path="res://features/combat/scripts/etd_profile.gd" id="EtdProfile"]
+
+[sub_resource type="Resource" id="PatrolEtd"]
+script = ExtResource("EtdProfile")
+threshold = 40.0
+gain_multiplier = 0.6
+stabilization_sensitivity = 0.5
+decay_per_second = 22.0
+initial_bonus = 0.25
+bonus_per_hit = 0.05
+maximum_bonus = 0.5
+
+[sub_resource type="Resource" id="PatrolStrike"]
+script = ExtResource("Sequence")
+announcement = "attaque !"
+attacks = Array[ExtResource("Attack")]([ExtResource("First")])
+
+[resource]
+script = ExtResource("1")
+id = &"riot_patrol"
+display_name = "Patrouilleur"
+tags = Array[StringName]([&"enemy", &"riot_police"])
+description = "Adversaire de groupe moins endurant et plus lent que l'officier du duel."
+max_health = 27
+max_stamina = 40
+atb_fill_seconds = 3.5
+texture = ExtResource("2")
+enemy_moves = Array[ExtResource("Sequence")]([SubResource("PatrolStrike")])
+etd_profile = SubResource("PatrolEtd")

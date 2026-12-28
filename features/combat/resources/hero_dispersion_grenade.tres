@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://features/combat/scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hero_dispersion_grenade"
+display_name = "Dispersion"
+tags = Array[StringName]([&"area"])
+description = "Inflige 10 dégâts à chaque ennemi vivant."
+damage = 10
+target_scope = 1
+split_damage_between_targets = false
+stationary = true

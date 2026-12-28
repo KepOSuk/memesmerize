@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://features/combat/scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hero_sweep"
+display_name = "Balayage"
+tags = Array[StringName]([&"melee", &"area"])
+description = "Répartit les dégâts entre tous les ennemis encore debout."
+damage = 27
+etd_gain = 36.0
+etd_decay_multiplier = 1.5
+target_scope = 1

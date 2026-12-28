@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CombatEquipment" format=3]
+
+[ext_resource type="Script" path="res://features/combat/scripts/combat_equipment.gd" id="1"]
+[ext_resource type="Texture2D" path="res://features/combat/assets/equipment/shield.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"shield"
+display_name = "Bouclier"
+tags = Array[StringName]([&"shield"])
+description = "Couvercle utilisé pour se protéger des coups blocables."
+icon = ExtResource("2")
+footprint = Rect2i(4, 1, 2, 2)
+action = 1

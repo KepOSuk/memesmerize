@@ -6,43 +6,74 @@
 [ext_resource type="Texture2D" path="res://features/combat/assets/florida_man_block.png" id="4"]
 [ext_resource type="Script" path="res://features/combat/scripts/combat_equipment.gd" id="Equipment"]
 [ext_resource type="Texture2D" path="res://features/combat/assets/equipment/staff.png" id="StaffIcon"]
-[ext_resource type="Texture2D" path="res://features/combat/assets/equipment/shield.png" id="ShieldIcon"]
-[ext_resource type="Texture2D" path="res://features/combat/assets/equipment/can.png" id="CanIcon"]
-[ext_resource type="Texture2D" path="res://features/combat/assets/equipment/apple.png" id="AppleIcon"]
+[ext_resource type="Resource" path="res://features/combat/resources/loot_shield.tres" id="Shield"]
+[ext_resource type="Resource" path="res://features/combat/resources/loot_energy_can.tres" id="Can"]
+[ext_resource type="Resource" path="res://features/combat/resources/loot_apple.tres" id="Apple"]
+[ext_resource type="Texture2D" path="res://features/combat/assets/equipment/dispersion_grenade.png" id="GrenadeIcon"]
+[ext_resource type="Resource" path="res://features/combat/resources/hero_attack.tres" id="StaffAttackData"]
+[ext_resource type="Resource" path="res://features/combat/resources/hero_counter.tres" id="CounterAttackData"]
+[ext_resource type="Resource" path="res://features/combat/resources/hero_sweep.tres" id="SweepAttackData"]
+[ext_resource type="Resource" path="res://features/combat/resources/hero_dispersion_grenade.tres" id="GrenadeAttackData"]
+[ext_resource type="Resource" path="res://features/combat/resources/hero_stabilize.tres" id="StabilizeAttackData"]
+[ext_resource type="Script" path="res://features/combat/scripts/equipment_aura.gd" id="Aura"]
+[ext_resource type="Resource" path="res://features/combat/resources/loot_chrono_can.tres" id="ChronoCan"]
+[ext_resource type="Script" path="res://features/combat/scripts/attack_data.gd" id="AttackData"]
+[ext_resource type="Resource" path="res://features/combat/resources/hero_staff_flick.tres" id="StaffFlick"]
+[ext_resource type="Resource" path="res://features/combat/resources/hero_staff_double.tres" id="StaffDouble"]
+[ext_resource type="Resource" path="res://features/combat/resources/hero_staff_triple.tres" id="StaffTriple"]
+
+[sub_resource type="Resource" id="StaffAura"]
+script = ExtResource("Aura")
+offsets = Array[Vector2i]([Vector2i(0, 2), Vector2i(0, 3), Vector2i(3, 3), Vector2i(-1, 3)])
+required_tag = &"drink"
+max_stacks = 2
 
 [sub_resource type="Resource" id="Staff"]
 script = ExtResource("Equipment")
+id = &"staff"
 display_name = "Bâton"
+tags = Array[StringName]([&"weapon"])
+description = "Coup classique, pichenette et enchaînements."
 icon = ExtResource("StaffIcon")
 footprint = Rect2i(1, 1, 3, 1)
+attack = ExtResource("StaffAttackData")
+alternative_attacks = Array[ExtResource("AttackData")]([ExtResource("StaffFlick"), ExtResource("StaffDouble"), ExtResource("StaffTriple")])
 energy_cost = 10
+auras = Array[ExtResource("Aura")]([SubResource("StaffAura")])
 
-[sub_resource type="Resource" id="Shield"]
+[sub_resource type="Resource" id="Sweep"]
 script = ExtResource("Equipment")
-display_name = "Bouclier"
-icon = ExtResource("ShieldIcon")
-footprint = Rect2i(4, 1, 2, 2)
-action = 1
+id = &"sweep_staff"
+display_name = "Bâton de balayage"
+tags = Array[StringName]([&"weapon"])
+description = "Pression : partage 27 dégâts et 36 ETD. Accélère la retombée."
+icon = ExtResource("StaffIcon")
+footprint = Rect2i(1, 5, 3, 1)
+attack = ExtResource("SweepAttackData")
+energy_cost = 12
 
-[sub_resource type="Resource" id="Can"]
+[sub_resource type="Resource" id="Grenade"]
 script = ExtResource("Equipment")
-display_name = "Cannette"
-icon = ExtResource("CanIcon")
-footprint = Rect2i(2, 3, 1, 2)
-action = 2
-energy_gain = 20
-max_uses = 3
-
-[sub_resource type="Resource" id="Apple"]
-script = ExtResource("Equipment")
-display_name = "Pomme"
-icon = ExtResource("AppleIcon")
-footprint = Rect2i(4, 4, 1, 1)
-action = 2
-health_gain = 20
-energy_gain = 10
+id = &"dispersion_grenade"
+display_name = "Grenade de dispersion"
+tags = Array[StringName]([&"consumable"])
+description = "Une impulsion à usage unique frappe tous les ennemis vivants."
+icon = ExtResource("GrenadeIcon")
+footprint = Rect2i(5, 4, 1, 1)
+attack = ExtResource("GrenadeAttackData")
 max_uses = 1
 consumed_when_empty = true
+
+[sub_resource type="Resource" id="Stabilizer"]
+script = ExtResource("Equipment")
+id = &"stabilizing_staff"
+display_name = "Bâton de maintien"
+tags = Array[StringName]([&"weapon"])
+description = "Stabilisation : 3 dégâts et 3 ETD. Ralentit fortement la retombée."
+icon = ExtResource("StaffIcon")
+footprint = Rect2i(4, 5, 3, 1)
+attack = ExtResource("StabilizeAttackData")
+energy_cost = 4
 
 [sub_resource type="AtlasTexture" id="Guard1"]
 atlas = ExtResource("4")
@@ -198,7 +229,10 @@ animations = [{
 
 [resource]
 script = ExtResource("1")
+id = &"florida_man"
 display_name = "Héros"
+tags = Array[StringName]([&"hero"])
+description = "Combattant équipé d’un bâton et d’un bouclier de fortune."
 max_health = 100
 max_stamina = 60
 body_color = Color(0.25, 0.5, 0.9, 1)
@@ -208,4 +242,5 @@ guard_frames = Array[Texture2D]([SubResource("Guard1"), SubResource("Guard2"), S
 approach_frames = Array[Texture2D]([SubResource("Approach0"), SubResource("Approach1"), SubResource("Approach2"), SubResource("Approach3"), SubResource("Approach4"), SubResource("Approach5"), SubResource("Approach6"), SubResource("Approach7"), SubResource("Approach8"), SubResource("Approach9"), SubResource("Approach10"), SubResource("Approach11")])
 attack_frames = SubResource("StaffAttack")
 attack_impact_frame = 7
-equipment = Array[ExtResource("Equipment")]([SubResource("Staff"), SubResource("Shield"), SubResource("Can"), SubResource("Apple")])
+equipment = Array[ExtResource("Equipment")]([SubResource("Staff"), ExtResource("Shield"), ExtResource("Can"), ExtResource("Apple"), SubResource("Sweep"), SubResource("Grenade"), SubResource("Stabilizer"), ExtResource("ChronoCan")])
+counter_attack = ExtResource("CounterAttackData")
