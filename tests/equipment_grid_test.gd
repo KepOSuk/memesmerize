@@ -32,13 +32,14 @@ func _run() -> void:
 	_check(shield.disabled and battle.defense.guard_available, "The shield must grant passive guard only.")
 
 	var hero := battle.hero
+	await _wait_for_turn(apple)
 	hero.take_damage(30)
 	hero.spend_stamina(50)
 	await _click(apple)
 	_check(hero.current_health == 90 and hero.current_stamina == 20,
 		"The apple must restore 20 HP and 10 energy.")
 	_check(not apple.visible and staff.disabled and can.disabled,
-		"The apple must disappear and lock other actions during the enemy turn.")
+		"The apple must disappear and lock other actions during resolution.")
 	await _wait_for_turn(staff)
 
 	for use in 3:

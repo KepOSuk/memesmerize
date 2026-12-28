@@ -37,10 +37,12 @@ features/
   - État : `current_health`, `current_stamina`.
   - API : `take_damage(amount)`, `spend_stamina(amount) -> bool`.
   - Signaux : `health_changed`, `stamina_changed`, `died`.
-  - Les barres de vie (rouge) et stamina (jaune) se mettent à jour via ces signaux.
+  - `CombatantHud` affiche les PV (rouge), l'énergie (ambre) et l'ATB (turquoise) dans une fiche sous chaque personnage. Les PV et l'énergie se mettent à jour via les signaux du combattant.
   - Le héros utilise la première pose de sa planche d'attaque comme texture de repos, avec les pieds ancrés au sol et une hauteur de 108 px. Un Tween anime `SpriteVisual.scale.y` entre 1,00 et 1,03 (cycle 2,4 s), uniquement au repos ; les actions suspendent la respiration, la mort l'arrête.
 
-## Combat tour par tour
+## Combat ATB — mode Attente
+
+Les deux jauges démarrent chacune à une valeur aléatoire entre 0 et 1. Depuis 0, elles se remplissent en 1 seconde par défaut (`CombatantData.atb_fill_seconds`). La première jauge pleine donne la main ; en cas d'égalité exacte, le héros choisit en premier. Les deux jauges restent figées pendant son choix et pendant la résolution d'une action (défense et contre-attaque comprises). Seule la jauge de celui qui agit revient à zéro. « Passer » consomme la jauge du héros et lui rend 5 points d'énergie.
 
 `battle.gd` (Battle) orchestre. L'équipement du héros est configuré dans `CombatantData` avec des Resources `CombatEquipment` ; `EquipmentGrid` affiche les emplacements sur 8 colonnes × 7 lignes. Les utilisations restantes appartiennent au combat, pas aux Resources partagées :
 
@@ -49,7 +51,7 @@ features/
 - Cannette (1 × 2) : rend 20 points d'énergie, trois utilisations ; elle reste visible lorsqu'elle est vide.
 - Pomme (1 × 1) : rend 20 PV et 10 points d'énergie, puis libère sa case.
 
-Attaquer ou utiliser un consommable termine le tour du héros. Gobelin (aléatoire) : double coup (jaune puis bleu) ou coup puissant (rouge). Les attaques sont des Resources `AttackData` (`resources/*.tres` : dégâts, aura, télégraphe).
+Attaquer ou utiliser un consommable consomme la jauge du héros. Gobelin (aléatoire) : double coup (jaune puis bleu) ou coup puissant (rouge). Les attaques sont des Resources `AttackData` (`resources/*.tres` : dégâts, aura, télégraphe).
 
 Défense du héros pendant le tour ennemi (`defense_controller.gd`, actions d'input enregistrées en code par `register_inputs()` car project.godot n'est pas versionné) :
 - Aura jaune : esquive seulement. Rouge : esquive ou garde (coût 30), pas de parade. Bleue : esquive, garde (coût 10) ou parade.
@@ -72,3 +74,4 @@ Aucun autoload, aucune action d'input définie, aucun framework de test.
 - Validation utilisée : `godot --headless --path . --editor --quit` (import/erreurs) et `--quit-after 3` (lancement).
 - Test de l'attaque et de la contre-attaque : `godot --headless --path . --fixed-fps 60 --script res://tests/hero_attack_test.gd`.
 - Test de l'équipement : `godot --headless --path . --fixed-fps 60 --script res://tests/equipment_grid_test.gd`.
+- Test de l'ATB : `godot --headless --path . --fixed-fps 60 --script res://tests/atb_test.gd`.

@@ -39,9 +39,7 @@ var current_stamina: int = 0
 @onready var _aura: Polygon2D = %Aura
 @onready var _shield: Polygon2D = %Shield
 @onready var _feedback: CombatFeedback = %Feedback
-@onready var _name_label: Label = %NameLabel
-@onready var _health_bar: ProgressBar = %HealthBar
-@onready var _stamina_bar: ProgressBar = %StaminaBar
+@onready var _hud: CombatantHud = %Hud
 
 
 func _ready() -> void:
@@ -52,11 +50,11 @@ func _ready() -> void:
 	_body.color = data.body_color
 	_weapon.color = data.accent_color
 	_setup_sprite()
-	_name_label.text = data.display_name
-	health_changed.connect(_update_health_bar)
-	stamina_changed.connect(_update_stamina_bar)
-	_update_health_bar(current_health, data.max_health)
-	_update_stamina_bar(current_stamina, data.max_stamina)
+	_hud.set_combatant_name(data.display_name)
+	health_changed.connect(_hud.set_health)
+	stamina_changed.connect(_hud.set_stamina)
+	_hud.set_health(current_health, data.max_health)
+	_hud.set_stamina(current_stamina, data.max_stamina)
 	_start_breathing()
 
 
@@ -403,11 +401,5 @@ func play_pulse(tint: Color) -> void:
 	_end_visual_animation()
 
 
-func _update_health_bar(current: int, maximum: int) -> void:
-	_health_bar.max_value = maximum
-	_health_bar.value = current
-
-
-func _update_stamina_bar(current: int, maximum: int) -> void:
-	_stamina_bar.max_value = maximum
-	_stamina_bar.value = current
+func set_atb_progress(progress: float) -> void:
+	_hud.set_atb(progress)

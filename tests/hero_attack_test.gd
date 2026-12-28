@@ -20,6 +20,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var battle: Node = load("res://features/combat/scenes/battle.tscn").instantiate()
 	root.add_child(battle)
+	battle.set_process(false)
 	await process_frame
 
 	var hero: Combatant = battle.get_node("Hero")
