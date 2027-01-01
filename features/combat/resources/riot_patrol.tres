@@ -13,9 +13,8 @@ threshold = 40.0
 gain_multiplier = 0.6
 stabilization_sensitivity = 0.5
 decay_per_second = 22.0
-initial_bonus = 0.25
-bonus_per_hit = 0.05
-maximum_bonus = 0.5
+buildup_bonus_at_threshold = 0.25
+maximum_buildup_bonus = 0.5
 
 [sub_resource type="Resource" id="PatrolStrike"]
 script = ExtResource("Sequence")

@@ -47,20 +47,20 @@ defender = NodePath("../Hero")
 [node name="Ui" type="CanvasLayer" parent="."]
 
 [node name="ControlsHint" type="Label" parent="Ui"]
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -480.0
-offset_top = -60.0
-offset_right = 480.0
-offset_bottom = -20.0
+unique_name_in_owner = true
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 324.0
+offset_top = 64.0
+offset_right = -16.0
+offset_bottom = 138.0
 grow_horizontal = 2
-grow_vertical = 0
+theme_override_colors/font_outline_color = Color(0.08, 0.08, 0.1, 1)
+theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 16
-text = "Aura jaune : esquive (Espace)   |   Aura rouge : esquive ou garde (Q maintenu)   |   Aura bleue : esquive, garde ou parade (E)"
 horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
 
 [node name="MessageLabel" type="Label" parent="Ui"]
 unique_name_in_owner = true
@@ -147,6 +147,46 @@ layout_mode = 2
 
 [node name="BudgetLabel" type="Label" parent="Ui/EndScreen/Center/Box/LootSelection"]
 layout_mode = 2
+
+[node name="Hint" type="Label" parent="Ui/EndScreen/Center/Box/LootSelection"]
+layout_mode = 2
+
+[node name="Content" type="HBoxContainer" parent="Ui/EndScreen/Center/Box/LootSelection"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="LootOffers" type="VBoxContainer" parent="Ui/EndScreen/Center/Box/LootSelection/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(250, 0)
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Ui/EndScreen/Center/Box/LootSelection/Content/LootOffers"]
+layout_mode = 2
+text = "Offres"
+
+[node name="EquipmentColumn" type="VBoxContainer" parent="Ui/EndScreen/Center/Box/LootSelection/Content"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Ui/EndScreen/Center/Box/LootSelection/Content/EquipmentColumn"]
+layout_mode = 2
+text = "Équipement actif"
+
+[node name="LootEquipment" type="Control" parent="Ui/EndScreen/Center/Box/LootSelection/Content/EquipmentColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("12")
+
+[node name="BagColumn" type="VBoxContainer" parent="Ui/EndScreen/Center/Box/LootSelection/Content"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Ui/EndScreen/Center/Box/LootSelection/Content/BagColumn"]
+layout_mode = 2
+text = "Sac"
+
+[node name="LootBag" type="Control" parent="Ui/EndScreen/Center/Box/LootSelection/Content/BagColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("12")
 
 [node name="MenuButton" type="Button" parent="Ui/EndScreen/Center/Box"]
 unique_name_in_owner = true

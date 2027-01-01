@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"staff_double"
+mastery_uses = 3
 display_name = "Enchaînement ×2"
 tags = Array[StringName]([&"melee", &"staff"])
 description = "Deux coups de 15 dégâts et 5 ETD chacun sur la même cible."

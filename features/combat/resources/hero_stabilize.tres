@@ -13,4 +13,4 @@ description = "Ralentit la décroissance de l'ETD et aveugle avec un coup léger
 damage = 3
 on_hit_statuses = Array[ExtResource("Status")]([ExtResource("Blind")])
 etd_gain = 3.0
-etd_decay_multiplier = 0.25
+etd_decay_multiplier = 0.1

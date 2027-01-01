@@ -21,6 +21,7 @@
 [ext_resource type="Resource" path="res://features/combat/resources/hero_staff_flick.tres" id="StaffFlick"]
 [ext_resource type="Resource" path="res://features/combat/resources/hero_staff_double.tres" id="StaffDouble"]
 [ext_resource type="Resource" path="res://features/combat/resources/hero_staff_triple.tres" id="StaffTriple"]
+[ext_resource type="Resource" path="res://features/combat/resources/hero_staff_pressure.tres" id="StaffPressure"]
 
 [sub_resource type="Resource" id="StaffAura"]
 script = ExtResource("Aura")
@@ -33,11 +34,11 @@ script = ExtResource("Equipment")
 id = &"staff"
 display_name = "Bâton"
 tags = Array[StringName]([&"weapon"])
-description = "Coup classique, pichenette et enchaînements."
+description = "Coup classique, pression, pichenette et enchaînements."
 icon = ExtResource("StaffIcon")
 footprint = Rect2i(1, 1, 3, 1)
 attack = ExtResource("StaffAttackData")
-alternative_attacks = Array[ExtResource("AttackData")]([ExtResource("StaffFlick"), ExtResource("StaffDouble"), ExtResource("StaffTriple")])
+alternative_attacks = Array[ExtResource("AttackData")]([ExtResource("StaffFlick"), ExtResource("StaffDouble"), ExtResource("StaffTriple"), ExtResource("StaffPressure")])
 energy_cost = 10
 auras = Array[ExtResource("Aura")]([SubResource("StaffAura")])
 

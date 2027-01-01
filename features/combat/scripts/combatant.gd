@@ -184,6 +184,18 @@ func heal(amount: int) -> void:
 	health_changed.emit(current_health, data.max_health)
 
 
+func revive(health: int, stamina: int) -> void:
+	if is_alive():
+		return
+	current_health = clampi(health, 1, data.max_health)
+	current_stamina = clampi(stamina, 0, data.max_stamina)
+	if current_stamina == data.max_stamina:
+		_energy_progress = 0.0
+	health_changed.emit(current_health, data.max_health)
+	stamina_changed.emit(current_stamina, data.max_stamina)
+	_start_breathing()
+
+
 func restore_stamina(amount: int) -> void:
 	if amount <= 0:
 		return
@@ -229,6 +241,14 @@ func remove_status(id: StringName) -> bool:
 
 func get_attack_accuracy(attack: AttackData) -> float:
 	return clampf(attack.accuracy - _statuses.accuracy_penalty(), 0.0, 1.0)
+
+
+func describe_attack_accuracy(attack: AttackData) -> String:
+	var effective: float = get_attack_accuracy(attack)
+	var text: String = "%s %% de précision" % String.num(effective * 100.0, 2).trim_suffix(".0")
+	if not is_equal_approx(effective, attack.accuracy):
+		text += " (base : %s %%)" % String.num(attack.accuracy * 100.0, 2).trim_suffix(".0")
+	return text
 
 
 ## Attacks the target using the configured animation or the default jump and lunge.
@@ -346,6 +366,7 @@ func _resolve_impact(targets: Array[Combatant], attack: AttackData, bonus_damage
 func receive_attack(attack: AttackData, direction: float, target_count: int = 1,
 		attacker: Combatant = null, bonus_damage: int = 0) -> AttackData.Outcome:
 	var previous_health: int = current_health
+	var dealt_damage: int = 0
 	var outcome: AttackData.Outcome = AttackData.Outcome.HIT
 	if hit_resolver.is_valid():
 		outcome = hit_resolver.call(attack)
@@ -357,9 +378,11 @@ func receive_attack(attack: AttackData, direction: float, target_count: int = 1,
 		AttackData.Outcome.HIT:
 			var multiplier: float = 1.0
 			if etd != null and is_alive():
-				etd.apply_hit(attack, target_count)
 				multiplier = etd.damage_multiplier
-			take_damage(attack.damage_per_target(target_count, multiplier, bonus_damage))
+				etd.apply_hit(attack, target_count)
+			var raw_damage: int = attack.damage_per_target(target_count, multiplier, bonus_damage)
+			dealt_damage = mini(previous_health, maxi(raw_damage, 0))
+			take_damage(raw_damage)
 			play_hit(direction, attack.power)
 			if is_alive():
 				_apply_hit_statuses(attack)
@@ -380,7 +403,7 @@ func receive_attack(attack: AttackData, direction: float, target_count: int = 1,
 			show_popup("Raté", Color(0.7, 0.7, 0.7))
 	print("[Combat] %s : %s (%d dégâts, %d/%d PV)" % [
 		data.display_name, AttackData.Outcome.keys()[outcome],
-		previous_health - current_health, current_health, data.max_health])
+		dealt_damage, current_health, data.max_health])
 	return outcome
 
 

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://features/combat/scripts/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"staff_pressure"
+display_name = "Coup de pression"
+description = "6 dégâts et 15 ETD. Deux coups de pression d’affilée accélèrent fortement la retombée."
+damage = 6
+energy_cost = 12
+etd_gain = 15.0
+etd_decay_multiplier = 2.4

@@ -12,7 +12,8 @@ Les **PV** mesurent la santé ; l'**énergie** paie certaines attaques, défense
 2. Il résout un événement : combat standard ou élite, événement aléatoire, marchand, repos, récompense spéciale ou boss.
 3. En cas de victoire, il reçoit éventuellement de l'or et choisit du loot dans la limite de son budget de sélection.
 4. Hors combat, il réorganise ses équipements et son sac, puis reprend sa route.
-5. D'une run à l'autre, seuls les déblocages et améliorations d'attaques ou d'effets liés aux équipements sont conservés dans la première version.
+5. Sur une run, le héros dispose par défaut de **2 morts autorisées (2 jokers)**. S'il tombe à 0 PV alors qu'il lui reste au moins un joker, un joker est consommé et le héros revient immédiatement avec **50 % de ses PV maximum** et **100 % de son énergie**. S'il tombe à 0 PV sans joker restant, la run se termine pour de bon.
+6. D'une run à l'autre, seuls les déblocages et améliorations d'attaques ou d'effets liés aux équipements sont conservés dans la première version.
 
 La carte doit rendre les choix de risque, de récompense, de récupération et de synergie significatifs.
 
@@ -97,10 +98,10 @@ Les effets possibles comprennent la brûlure, le poison, l'aveuglement, la rédu
 
 Chaque ennemi possède ses propres paramètres de gain ETD, de seuil, de stabilisation, de décroissance et de vulnérabilité.
 
-1. **Avant le seuil**, les attaques font progresser la jauge selon leur effet ETD. L'ennemi reçoit son pourcentage de dégâts de référence, par exemple 100 %.
-2. **Au franchissement du seuil**, l'ennemi entre par défaut en état ETD : le pourcentage de dégâts qu'il reçoit augmente immédiatement, par exemple de 100 % à 150 %. Un ennemi peut définir un autre comportement de seuil ou y ajouter un effet, comme un bonus de jauge ou une remise à zéro partielle.
-3. **Pendant l'état ETD**, le pourcentage de dégâts reçus peut continuer à augmenter. Il est distinct du niveau de remplissage de la jauge : le bonus de dégâts peut encore monter alors que la jauge ETD descend. La décroissance démarre après un délai à régler et sa vitesse dépend des paramètres de l'ennemi et des attaques qui l'ont ciblé, notamment des effets de stabilisation. L'état n'est pas permanent.
-4. **À zéro**, l'état ETD prend fin et le pourcentage de dégâts reçus revient à la valeur de référence de l'ennemi. Un nouveau cycle peut alors commencer.
+1. **Avant le seuil**, la jauge affiche le remplissage restant et le pic du cycle. Un coup réussi repart du pic et y ajoute son effet ETD. Les dégâts reçus progressent avec le pic depuis la valeur de référence, par exemple de 100 % à l'approche de 150 %.
+2. **Au franchissement du seuil**, l'ennemi entre en état ETD et la vulnérabilité gagne d'un coup un bonus configurable, par défaut 100 points de pourcentage. Le coup qui franchit le seuil utilise la valeur d'avant l'impact ; seuls les coups suivants bénéficient du saut.
+3. **Pendant l'état ETD**, les coups peuvent faire monter le pic au-delà du seuil et augmenter les dégâts reçus jusqu'au plafond du profil. La jauge secondaire continue de décroître sans se remplir ni renouveler son délai ; les attaques peuvent encore modifier sa vitesse de décroissance.
+4. **À zéro**, le pic est effacé, l'état ETD prend fin et le pourcentage de dégâts reçus revient à la valeur de référence de l'ennemi. Un nouveau cycle peut alors commencer.
 
 Le seuil, le bonus initial, le délai avant décroissance, sa vitesse, la progression du bonus et un éventuel plafond sont des paramètres d'équilibrage. Les valeurs peuvent varier d'un ennemi à l'autre.
 
@@ -120,7 +121,9 @@ Ces profils sont indicatifs. Un ennemi sensible à l'ETD récompense la prépara
 
 La grille d'équipement conserve ses dimensions actuelles : **8 colonnes × 7 lignes**. Chaque objet occupe un ensemble de cases selon sa taille et sa forme. La grille sert aux équipements actifs en combat.
 
-Le sac est un espace de stockage distinct. Ses objets ne sont pas utilisables directement en combat ; les transferts entre le sac et la grille servent à la préparation hors combat. La première version doit conserver le format prévu du sac, sans mécanisme d'agrandissement. **Sa dimension n'est pas chiffrée dans le document source et reste à renseigner.** Les deux capacités pourront évoluer plus tard.
+Le sac est une grille de stockage distincte de **5 colonnes × 4 lignes**, sans mécanisme d'agrandissement. Chaque objet conserve son encombrement. Les objets du sac n'agissent pas en combat ; les transferts entre le sac et la grille sont réservés à la préparation hors combat.
+
+Le rangement se fait par glisser-déposer. Une rotation d’un quart de tour transforme l’empreinte de l’objet et ses motifs d’aura dans le même sens. La position et l’orientation sont conservées dans la run.
 
 ### 5.2. Motifs et effets d'aura
 
@@ -151,13 +154,21 @@ Après une victoire, la récompense peut inclure de l'or et une sélection d'obj
 | Canette de bière sans alcool | 8 |
 | Bière d'abbaye en canette | 40 |
 
-Avec un budget de 100, pomme et deux canettes de valeurs 8 et 40 totalisent 63 ; bouclier et canette à 8 totalisent 98 et sont autorisés ; bouclier et pomme totalisent 105 et sont refusés. Chaque exemplaire proposé peut être sélectionné une fois, même si plusieurs exemplaires du même objet sont proposés. Les objets non retenus sont perdus sans compensation.
+Avec un budget de 100, pomme et deux canettes de valeurs 8 et 40 totalisent 63 ; bouclier et canette à 8 totalisent 98 et sont autorisés ; bouclier et pomme totalisent 105 et sont refusés. Le joueur glisse chaque exemplaire souhaité sur un emplacement disponible du sac ou de l’équipement actif avant de confirmer. Chaque exemplaire proposé peut être sélectionné une fois, même si plusieurs exemplaires du même objet sont proposés. Les objets non retenus sont perdus sans compensation.
 
 ## 7. Progression entre les runs
 
-Dans la première version, la progression persistante se limite aux **déblocages et améliorations d'attaques ou d'effets propres aux équipements**. L'usage d'un équipement fait progresser sa maîtrise : pour accéder à toutes les attaques d'une arme, le joueur doit s'en servir. Les options acquises restent disponibles entre les runs lorsqu'il utilise à nouveau cet équipement.
+La progression persistante comprend les **déblocages d'attaques propres aux équipements** et la **collection de babioles**. L'usage d'un équipement fait progresser sa maîtrise : pour accéder à toutes les attaques d'une arme, le joueur doit s'en servir. Les options acquises restent disponibles entre les runs lorsqu'il utilise à nouveau cet équipement.
 
-L'équipement possédé, l'inventaire, l'or et les autres ressources restent propres à la run ; ils ne sont pas transférés à la suivante. Le rythme et les critères de maîtrise restent à définir. D'autres formes de progression permanente pourront être ajoutées plus tard.
+L'équipement ordinaire, l'inventaire et l'or restent propres à la run ; ils ne sont pas transférés à la suivante. Les matières premières, en revanche, s'accumulent dans le profil et restent disponibles d'une run à l'autre. Le bâton débloque la pichenette, le ×2 et le ×3 après 1, 3 et 8 utilisations volontaires.
+
+### Hors phase — Babioles
+
+- Une rencontre spéciale ou un boss peut attribuer une babiole unique à la validation de la victoire. Récupérer de nouveau le même identifiant ne donne ni doublon ni niveau. La collection et ses niveaux sont persistants, séparément de la maîtrise.
+- Avant une nouvelle run, le joueur peut équiper jusqu'à deux babioles de sa collection. La sélection et leurs niveaux sont figés pour la run en cours et conservés lors d'une reprise. L'amélioration par niveau est prise en charge ; le moyen de la gagner reste à définir.
+- Chaque nouvelle run met en avant au hasard deux ou trois babioles possédées parmi celles qui indiquent une matière première associée, ou toutes s'il y en a moins. Le tirage est visible à la préparation ; seules les babioles mises en avant **et équipées** augmentent les chances d'obtenir leur matière. Ce bonus temporaire ne modifie pas les offres d'équipement.
+- Les passifs de niveau peuvent bonifier les gains de récupération ou les chances d'une offre d'équipement par tag. Les pourcentages applicables s'additionnent avant arrondi (récupération) ou plafonnement à 100 % (chances). Une chance de 50 % avec un bonus de 20 % devient 60 %. Les offres fixes restent garanties et les matières gagnées ne consomment ni budget ni case.
+- Socle sans contenu : le [catalogue](../features/trinkets/reward_profile.gd) et les nouvelles récompenses restent vides dans le jeu. Aucun moyen d'amélioration, aucune recette ni utilisation des matières premières ne sont introduits à ce stade.
 
 ## 8. Principes d'implémentation sous Godot
 
@@ -211,7 +222,7 @@ Le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#ciblage-et-attaques-de-zone) dé
 
 **Critère de sortie :** deux ennemis aux profils ETD différents favorisent des stratégies distinctes, et le bonus ne subsiste pas après la sortie d'ETD.
 
-Le héros et les ennemis régénèrent de l'énergie sur l'horloge de combat à un taux configurable. Un ennemi qui ne peut payer aucune séquence complète consomme son tour pour récupérer de l'énergie. Le coup qui franchit le seuil profite immédiatement de la vulnérabilité. Voir le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#etd-et-vulnérabilité).
+Le héros et les ennemis régénèrent de l'énergie sur l'horloge de combat à un taux configurable. Un ennemi qui ne peut payer aucune séquence complète consomme son tour pour récupérer de l'énergie. La vulnérabilité acquise au seuil s'applique à partir du coup suivant. Voir le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#etd-et-vulnérabilité).
 
 ### Phase 4 — Statuts, précision et déclencheurs
 
@@ -243,7 +254,7 @@ Le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#grille-et-synergies) décrit le 
 
 **Critère de sortie :** les variantes d'un même équipement se distinguent par leurs effets et leurs coûts, et la durée ATB revient à sa valeur normale après le cycle modifié, hors autres effets actifs.
 
-Le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#pa-et-attaques-alternatives) décrit les coûts, le cycle ATB modifié et le suivi de maîtrise en session.
+Le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#pa-et-attaques-alternatives) décrit les coûts, le cycle ATB modifié et le suivi de maîtrise.
 
 ### Phase 7 — Récompenses et sélection de loot
 
@@ -257,31 +268,40 @@ Le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#récompenses-et-sélection-de-lo
 
 ### Phase 8 — Sac et préparation hors combat
 
-- [ ] Confirmer la capacité initiale du sac avant l'implémentation de son rangement.
-- [ ] Autoriser les transferts hors combat et interdire l'usage direct des objets du sac en combat.
-- [ ] Conserver l'inventaire dans l'état de run avec des règles cohérentes de rangement et de consommation.
+- [x] Confirmer la capacité initiale du sac avant l'implémentation de son rangement.
+- [x] Autoriser les transferts hors combat et interdire l'usage direct des objets du sac en combat.
+- [x] Conserver l'inventaire dans l'état de run avec des règles cohérentes de rangement et de consommation.
 
 **Critère de sortie :** le contenu de la grille et du sac reste cohérent après un combat, un transfert ou un changement de scène.
 
+Le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#sac-et-préparation-hors-combat) décrit le rangement, la limite de loot et la reprise de la run.
+
 ### Phase 9 — Carte roguelite et événements
 
-- [ ] Définir les nœuds et connexions de la carte, puis gérer la sélection du chemin.
-- [ ] Ajouter des combats standards et élites, un événement aléatoire, un marchand et un premier boss ou point de fin.
-- [ ] Conserver le nœud courant, les PV, l'or et l'équipement dans l'état de run.
+- [x] Définir les nœuds et connexions de la carte, puis gérer la sélection du chemin.
+- [x] Ajouter des combats standards et élites, un événement aléatoire, un marchand et un point de fin.
+- [x] Conserver le nœud courant, les PV, l'or et l'équipement dans l'état de run.
 
 **Critère de sortie :** une run de plusieurs combats et événements peut être terminée de bout en bout.
 
+Le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#carte-roguelite-et-événements) décrit les deux chemins, le marchand et les conditions de fin.
+
 ### Phase 10 — Profil et sauvegarde
 
-- [ ] Sauvegarder la maîtrise par équipement et ses déblocages d'attaques ou d'effets dans le profil, indépendamment de la run.
-- [ ] Tester la création d'une nouvelle run et les migrations simples de sauvegarde ; ajouter la reprise d'une run si elle est retenue.
+- [x] Sauvegarder la maîtrise par équipement et ses déblocages d'attaques dans le profil, indépendamment de la run.
+- [x] Tester la création d'une nouvelle run et la migration d'un profil sans version ; reprendre la run au dernier point de sauvegarde.
 
 **Critère de sortie :** les options d'équipement acquises par l'usage sont disponibles dans une nouvelle run, sans transfert d'or ni d'objets.
 
-### Phase 11 — Équilibrage, contenu et lisibilité
+Le [rapport de gameplay](../RAPPORT_GAMEPLAY.md#profil-et-sauvegarde) décrit les seuils et les points de reprise.
 
-- [ ] Rendre visibles les coûts, les chances de toucher, les zones d'aura, les fenêtres de défense et la vulnérabilité ETD.
+### Phase 11 — Lisibilité
+- [x] Rendre visibles les coûts, les chances de toucher, les zones d'aura, les fenêtres de défense et la vulnérabilité ETD.
+
+### Phase 12 — Équilibrage et contenu 1
 - [ ] Enrichir les profils d'ennemis et d'équipements et équilibrer récompenses, synergies et coûts.
+
+### Phase 13 — Équilibrage et contenu 2
 - [ ] Tester des builds dégâts, ETD, défense et statuts ; améliorer les animations et les retours de combat.
 
 **Critère de sortie :** plusieurs builds restent viables et le joueur comprend pourquoi une action réussit ou échoue.

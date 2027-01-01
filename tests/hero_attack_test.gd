@@ -55,6 +55,7 @@ func _run() -> void:
 
 
 func _check_strike(hero: Combatant, enemy: Combatant, attack: AttackData, expect_approach: bool) -> void:
+	enemy.etd.clear()
 	var visual: Node2D = hero.get_node("Visual")
 	var sprite: Sprite2D = hero.get_node("Visual/SpriteVisual/Sprite")
 	var starting_health: int = enemy.current_health

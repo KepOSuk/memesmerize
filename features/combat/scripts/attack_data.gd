@@ -17,6 +17,7 @@ const BLUE_BLOCK_COST: int = 10
 @export var on_hit_statuses: Array[CombatStatusData] = []
 ## Paid per enemy strike or once for a hero equipment alternative.
 @export_range(0, 999) var energy_cost: int = 0
+@export_range(0, 999) var mastery_uses: int = 0
 @export_range(1, 3) var combo_hits: int = 1
 @export_range(1.0, 10.0, 0.1) var next_atb_multiplier: float = 1.0
 @export_range(0.0, 1000.0) var etd_gain: float = 0.0
@@ -77,3 +78,14 @@ func aura_color() -> Color:
 		Aura.BLUE:
 			return Color(0.2, 0.55, 1.0)
 	return Color.TRANSPARENT
+
+
+func aura_label() -> String:
+	match aura:
+		Aura.YELLOW:
+			return "Aura jaune"
+		Aura.RED:
+			return "Aura rouge"
+		Aura.BLUE:
+			return "Aura bleue"
+	return "Sans aura"

@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://features/main_menu/main_menu.gd" id="1"]
+[ext_resource type="Script" path="res://features/combat/scripts/equipment_grid.gd" id="2"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -29,19 +30,23 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Menu" type="VBoxContainer" parent="CenterContainer"]
+[node name="Content" type="HBoxContainer" parent="CenterContainer"]
+layout_mode = 2
+theme_override_constants/separation = 32
+
+[node name="Menu" type="VBoxContainer" parent="CenterContainer/Content"]
 custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="Title" type="Label" parent="CenterContainer/Menu"]
+[node name="Title" type="Label" parent="CenterContainer/Content/Menu"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 40
 text = "Memesmerize"
 horizontal_alignment = 1
 
-[node name="InventorySummary" type="Label" parent="CenterContainer/Menu"]
+[node name="InventorySummary" type="Label" parent="CenterContainer/Content/Menu"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -49,27 +54,131 @@ custom_minimum_size = Vector2(280, 0)
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="NewGameButton" type="Button" parent="CenterContainer/Menu"]
+[node name="ContinueButton" type="Button" parent="CenterContainer/Content/Menu"]
+unique_name_in_owner = true
+visible = false
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "Nouvelle partie"
+text = "Rejouer le combat (même run)"
 
-[node name="DuoButton" type="Button" parent="CenterContainer/Menu"]
+[node name="TrinketPicker" type="MenuButton" parent="CenterContainer/Content/Menu"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+tooltip_text = "Choisir les babioles de la prochaine run. Les bonus indiqués ne valent que pour cette run."
+
+[node name="StartMapButton" type="Button" parent="CenterContainer/Content/Menu"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "Combat contre 2 ennemis"
+text = "Nouvelle run · Carte"
 
-[node name="TrioButton" type="Button" parent="CenterContainer/Menu"]
+[node name="RunMap" type="VBoxContainer" parent="CenterContainer/Content/Menu"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Overview" type="Label" parent="CenterContainer/Content/Menu/RunMap"]
+layout_mode = 2
+text = "Duel → Événement ou élite
+→ Marchand → Patrouille → Arrivée"
+horizontal_alignment = 1
+
+[node name="MapPosition" type="Label" parent="CenterContainer/Content/Menu/RunMap"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="MapMessage" type="Label" parent="CenterContainer/Content/Menu/RunMap"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="FirstStop" type="Button" parent="CenterContainer/Content/Menu/RunMap"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+
+[node name="SecondStop" type="Button" parent="CenterContainer/Content/Menu/RunMap"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+
+[node name="BuyHeal" type="Button" parent="CenterContainer/Content/Menu/RunMap"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+
+[node name="NewGameButton" type="Button" parent="CenterContainer/Content/Menu"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "Combat contre 3 ennemis"
+text = "Nouvelle partie · Duel"
 
-[node name="QuitButton" type="Button" parent="CenterContainer/Menu"]
+[node name="DuoButton" type="Button" parent="CenterContainer/Content/Menu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Nouvelle partie · 2 ennemis"
+
+[node name="TrioButton" type="Button" parent="CenterContainer/Content/Menu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Nouvelle partie · 3 ennemis"
+
+[node name="QuitButton" type="Button" parent="CenterContainer/Content/Menu"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "Quitter"
 
-[connection signal="pressed" from="CenterContainer/Menu/NewGameButton" to="." method="_on_new_game_pressed"]
-[connection signal="pressed" from="CenterContainer/Menu/DuoButton" to="." method="_on_new_game_pressed" binds= ["res://features/combat/scenes/battle_duo.tscn"]]
-[connection signal="pressed" from="CenterContainer/Menu/TrioButton" to="." method="_on_new_game_pressed" binds= ["res://features/combat/scenes/battle_trio.tscn"]]
-[connection signal="pressed" from="CenterContainer/Menu/QuitButton" to="." method="_on_quit_pressed"]
+[node name="Preparation" type="VBoxContainer" parent="CenterContainer/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Grids" type="HBoxContainer" parent="CenterContainer/Content/Preparation"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="EquipmentColumn" type="VBoxContainer" parent="CenterContainer/Content/Preparation/Grids"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="CenterContainer/Content/Preparation/Grids/EquipmentColumn"]
+layout_mode = 2
+text = "Équipement actif · 8 × 7"
+
+[node name="EquippedItems" type="Control" parent="CenterContainer/Content/Preparation/Grids/EquipmentColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2")
+
+[node name="BagColumn" type="VBoxContainer" parent="CenterContainer/Content/Preparation/Grids"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="CenterContainer/Content/Preparation/Grids/BagColumn"]
+layout_mode = 2
+text = "Sac · 5 × 4"
+
+[node name="BagItems" type="Control" parent="CenterContainer/Content/Preparation/Grids/BagColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2")
+
+[node name="PreparationHint" type="Label" parent="CenterContainer/Content/Preparation"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Glisser pour déplacer · R pour pivoter."
+autowrap_mode = 2
+
+[connection signal="pressed" from="CenterContainer/Content/Menu/ContinueButton" to="." method="_on_continue_pressed"]
+[connection signal="pressed" from="CenterContainer/Content/Menu/StartMapButton" to="." method="_on_start_map_pressed"]
+[connection signal="pressed" from="CenterContainer/Content/Menu/RunMap/BuyHeal" to="." method="_on_buy_heal_pressed"]
+[connection signal="pressed" from="CenterContainer/Content/Menu/NewGameButton" to="." method="_on_new_game_pressed"]
+[connection signal="pressed" from="CenterContainer/Content/Menu/DuoButton" to="." method="_on_new_game_pressed" binds= ["res://features/combat/scenes/battle_duo.tscn"]]
+[connection signal="pressed" from="CenterContainer/Content/Menu/TrioButton" to="." method="_on_new_game_pressed" binds= ["res://features/combat/scenes/battle_trio.tscn"]]
+[connection signal="pressed" from="CenterContainer/Content/Menu/QuitButton" to="." method="_on_quit_pressed"]

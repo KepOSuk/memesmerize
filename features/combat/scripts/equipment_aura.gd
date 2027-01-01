@@ -3,7 +3,7 @@ extends Resource
 
 enum Effect { SOURCE_DAMAGE, SOURCE_HASTE, COVERED_ACTIVATION_ENERGY }
 
-## Zero-based offsets from the top-left cell of the source; negative offsets are allowed.
+## Offsets from the source's unrotated top-left cell; negative offsets rotate with the footprint.
 @export var offsets: Array[Vector2i] = []
 @export var required_tag: StringName
 @export var effect: Effect

@@ -15,6 +15,8 @@ func _run() -> void:
 	battle.hero.data = battle.hero.data.duplicate()
 	battle.hero.data.equipment = battle.hero.data.equipment.filter(
 		func(item: CombatEquipment) -> bool: return item.action != CombatEquipment.Action.TIMED_RECOVER)
+	var mastery: EquipmentMasteryTracker = root.get_node("EquipmentMastery")
+	mastery.record_use(battle.hero.data.equipment[0])
 	var harmless := AttackData.new()
 	harmless.damage = 0
 	var move := AttackSequence.new()
@@ -96,6 +98,7 @@ func _run() -> void:
 	await _check_dispersion_grenade()
 	await _check_auras()
 	_check_timed_floor()
+	_check_rotated_aura()
 
 	for failure in _failures:
 		push_error(failure)
@@ -224,6 +227,44 @@ func _check_timed_floor() -> void:
 	layout.remove(items[1])
 	layout.remove(items[2])
 	_check(layout.interval(can) == 4.0, "Removing items must clear their passive effects immediately.")
+
+
+func _check_rotated_aura() -> void:
+	var icon: Texture2D = preload("res://features/combat/assets/equipment/chrono_can.svg")
+	var source := CombatEquipment.new()
+	source.icon = icon
+	source.footprint = Rect2i(2, 2, 1, 2)
+	var aura := EquipmentAura.new()
+	aura.effect = EquipmentAura.Effect.COVERED_ACTIVATION_ENERGY
+	aura.offsets = [Vector2i(-1, 0)]
+	aura.amount = 2
+	source.auras = [aura]
+	var layout := EquipmentLayout.new()
+	var neighbors: Array[CombatEquipment] = []
+	var cells: Array[Vector2i] = [Vector2i(1, 2), Vector2i(3, 1), Vector2i(3, 3), Vector2i(2, 3)]
+	for cell in cells:
+		var neighbor := CombatEquipment.new()
+		neighbor.icon = icon
+		neighbor.footprint.position = cell
+		neighbors.append(neighbor)
+		_check(layout.add(neighbor, cell), "Could not add an aura target.")
+	_check(layout.add(source, Vector2i(2, 2), 1), "Could not place the rotated aura source.")
+	for turn in [1, 2, 3, 0]:
+		# This target occupies the source's original footprint; put it back only for the horizontal turns.
+		if turn == 2 or turn == 0:
+			layout.remove(neighbors[3])
+		_check(layout.move(source, Vector2i(2, 2), turn), "The aura source must allow each quarter turn.")
+		if turn == 3:
+			_check(layout.add(neighbors[3], cells[3]), "Could not restore the third-turn target.")
+		_check(layout.pattern_cells(source) == [cells[turn]], "The negative aura offset must rotate with the footprint.")
+		for index in neighbors.size():
+			_check(layout.activation_energy(neighbors[index]) == (2 if index == turn else 0),
+				"Only the target in the rotated aura must receive energy.")
+	var blocker := CombatEquipment.new()
+	blocker.icon = icon
+	_check(layout.add(blocker, Vector2i(3, 2)) and not layout.move(source, Vector2i(2, 2), 1)
+		and layout.activation_energy(neighbors[0]) == 2 and layout.placement(source) == source.footprint,
+		"A rejected rotation must preserve occupancy and bonuses without editing the shared footprint.")
 
 
 func _right_click(position: Vector2) -> void:

@@ -36,6 +36,29 @@ static func register_inputs() -> void:
 	_register_key(ACTION_COUNTER, KEY_F)
 
 
+static func describe_controls() -> String:
+	return "Avant l’impact : Espace · esquive (%d ms, %d énergie)  |  E · parade sur bleu (%d ms, %d énergie)\nQ · maintenir jusqu’à l’impact sur rouge ou bleu avec un bouclier" % [
+		DODGE_WINDOW_MSEC, DODGE_COST, PARRY_WINDOW_MSEC, PARRY_COST]
+
+
+func describe_reactions(attack: AttackData) -> String:
+	var reactions: String = "Espace · esquive dans les %d ms avant l’impact (%d énergie)" % [
+		DODGE_WINDOW_MSEC, DODGE_COST]
+	if attack.is_parryable():
+		reactions += "\nE · parade dans les %d ms avant l’impact (%d énergie)" % [PARRY_WINDOW_MSEC, PARRY_COST]
+	var guard_cost: int = attack.block_cost()
+	if guard_cost > 0:
+		reactions += "  |  " if attack.is_parryable() else "\n"
+		reactions += "Q · maintenir jusqu’à l’impact (%d énergie)" % guard_cost if guard_available \
+			else "Garde indisponible : pas de bouclier"
+	return reactions
+
+
+static func describe_counter() -> String:
+	return "F · au signal de l’anneau (%d ms ± %d ms après son apparition, %d énergie)" % [
+		COUNTER_CUE_MSEC, COUNTER_TOLERANCE_MSEC, COUNTER_COST]
+
+
 static func _register_key(action: StringName, keycode: Key) -> void:
 	if InputMap.has_action(action):
 		return

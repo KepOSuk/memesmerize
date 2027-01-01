@@ -6,6 +6,8 @@ const OFFICER := preload("res://features/combat/resources/goblin_data.tres")
 const SWEEP := preload("res://features/combat/resources/hero_sweep.tres")
 const STABILIZE := preload("res://features/combat/resources/hero_stabilize.tres")
 const STAFF := preload("res://features/combat/resources/hero_attack.tres")
+const FLICK := preload("res://features/combat/resources/hero_staff_flick.tres")
+const PRESSURE := preload("res://features/combat/resources/hero_staff_pressure.tres")
 
 var _failures: Array[String] = []
 
@@ -16,7 +18,10 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await _check_zone_and_clock()
+	_check_threshold_damage_order()
 	_check_etd_cycle()
+	await _check_pressure_in_duel(true)
+	await _check_pressure_in_duel(false)
 	await _check_enemy_energy()
 	for failure in _failures:
 		push_error(failure)
@@ -60,6 +65,26 @@ func _check_zone_and_clock() -> void:
 	battle.free()
 
 
+func _check_threshold_damage_order() -> void:
+	var battle: Battle = DUEL.instantiate()
+	root.add_child(battle)
+	var officer: Combatant = battle.enemies[0]
+	var attack := AttackData.new()
+	attack.etd_gain = 12.8
+	officer.receive_attack(attack, 1.0)
+	_check(officer.current_health == 60 and is_equal_approx(officer.etd.damage_multiplier, 1.2),
+		"The first hit deals 100% and prepares 120% for the following hit.")
+	attack.etd_gain = 19.2
+	officer.receive_attack(attack, 1.0)
+	_check(officer.current_health == 48 and officer.etd.staggered
+		and is_equal_approx(officer.etd.damage_multiplier, 2.5),
+		"The hit crossing the threshold deals 120% and prepares an immediate jump to 250%.")
+	attack.etd_gain = 0.0
+	officer.receive_attack(attack, 1.0)
+	_check(officer.current_health == 23, "The next hit deals 250% even without adding ETD.")
+	battle.free()
+
+
 func _check_etd_cycle() -> void:
 	var battle: Battle = TRIO.instantiate()
 	battle.enemies[0].data = OFFICER.duplicate()
@@ -73,41 +98,92 @@ func _check_etd_cycle() -> void:
 	officer.etd.threshold_reached.connect(func() -> void: pressure_gauge.append(officer.etd.gauge))
 	officer.receive_attack(SWEEP, 1.0)
 	patrol.receive_attack(SWEEP, 1.0)
-	_check(pressure_gauge == [32.0] and officer.current_health == 160
-		and is_equal_approx(officer.etd.damage_multiplier, 1.5)
+	_check(pressure_gauge == [32.0] and officer.current_health == 173
+		and is_equal_approx(officer.etd.damage_multiplier, 2.5625)
 		and not patrol.etd.staggered and patrol.current_health == 173,
-		"The same pressure hit must stagger the officer and amplify that hit, but not stagger the resistant patrol.")
+		"The same pressure hit must stagger only the officer and preserve both targets' pre-impact damage.")
 	officer.advance_combat_time(1.0)
-	_check(is_equal_approx(officer.etd.gauge, 23.6) and is_equal_approx(officer.etd.damage_multiplier, 1.5),
+	_check(is_equal_approx(officer.etd.gauge, 23.6) and officer.etd.peak == 36.0
+		and is_equal_approx(officer.etd.damage_multiplier, 2.5625),
 		"Pressure must decay only past the grace period while keeping the vulnerability independent of the gauge.")
 	officer.receive_attack(STABILIZE, 1.0)
+	_check(is_equal_approx(officer.etd.gauge, 23.6) and officer.etd.peak == 39.0
+		and is_equal_approx(officer.etd.damage_multiplier, 2.609375),
+		"A stabilization hit after the threshold grows the peak but never refills the secondary gauge.")
 	officer.advance_combat_time(1.0)
-	_check(is_equal_approx(officer.etd.gauge, 25.2) and is_equal_approx(officer.etd.damage_multiplier, 1.6),
-		"A stabilization hit must grow vulnerability and slow the decay after its renewed grace period.")
+	_check(is_equal_approx(officer.etd.gauge, 22.0),
+		"Stabilization slows the secondary gauge without restarting its grace period.")
+	officer.hit_resolver = func(_attack: AttackData) -> AttackData.Outcome: return AttackData.Outcome.DODGED
+	officer.receive_attack(SWEEP, 1.0)
+	_check(is_equal_approx(officer.etd.gauge, 22.0) and officer.etd.peak == 39.0
+		and is_equal_approx(officer.etd.damage_multiplier, 2.609375),
+		"A successful defense must preserve the gauge, peak and vulnerability.")
+	officer.hit_resolver = Callable()
 	var clean_sweep := SWEEP.duplicate() as AttackData
 	clean_sweep.etd_gain = 0.0
 	var officer_health: int = officer.current_health
 	var patrol_health: int = patrol.current_health
 	officer.receive_attack(clean_sweep, 1.0, 2)
 	patrol.receive_attack(clean_sweep, 1.0, 2)
-	_check(officer.current_health == officer_health - 21 and patrol.current_health == patrol_health - 13,
+	_check(officer.current_health == officer_health - 35 and patrol.current_health == patrol_health - 15,
 		"A 13.5 damage share must be scaled by each target's vulnerability before being rounded down.")
-	officer.hit_resolver = func(_attack: AttackData) -> AttackData.Outcome: return AttackData.Outcome.DODGED
-	officer.receive_attack(SWEEP, 1.0)
-	_check(is_equal_approx(officer.etd.gauge, 25.2) and is_equal_approx(officer.etd.damage_multiplier, 1.6),
-		"Successful defense must prevent ETD buildup as well as damage.")
-	officer.hit_resolver = Callable()
-	officer.advance_combat_time(6.3)
+	_check(is_equal_approx(officer.etd.gauge, 22.0) and is_equal_approx(officer.etd.damage_multiplier, 2.609375),
+		"A strike without ETD cannot refresh the stagger window or its vulnerability.")
+	var hud: CombatantHud = officer.get_node("Hud")
+	_check(hud._etd_progress < hud._etd_threshold_progress and hud._etd_peak_progress > hud._etd_threshold_progress,
+		"The HUD shows secondary decay left of the threshold while the peak grows to its right.")
+	officer.advance_combat_time(14.0)
+	_check(officer.etd.gauge == 0.0 and officer.etd.peak == 0.0,
+		"The peak must disappear with the gauge at zero.")
 	var health: int = officer.current_health
 	officer.receive_attack(STAFF, 1.0)
-	_check(not officer.etd.staggered and is_equal_approx(officer.etd.damage_multiplier, 1.0)
+	_check(not officer.etd.staggered and is_equal_approx(officer.etd.damage_multiplier, 1.078125)
 		and is_equal_approx(officer.etd.gauge, 5.0) and officer.current_health == health - 15,
 		"At zero the bonus must disappear, and the next hit must start a fresh cycle at base damage.")
-	var hud: CombatantHud = officer.get_node("Hud")
 	var hero_hud: CombatantHud = battle.hero.get_node("Hud")
-	_check(hud.size.y > hero_hud.size.y and is_equal_approx(hud._etd_progress, 5.0 / 32.0)
-		and is_equal_approx(hud._damage_multiplier, 1.0) and not hud._staggered,
+	_check(hud.size.y > hero_hud.size.y and is_equal_approx(hud._etd_progress, 5.0 / 64.0)
+		and is_equal_approx(hud._damage_multiplier, 1.078125) and not hud._staggered,
 		"The enemy HUD must reflect the current gauge and the reset vulnerability.")
+	battle.free()
+
+
+func _check_pressure_in_duel(with_stabilization: bool) -> void:
+	var battle: Battle = DUEL.instantiate()
+	var hero: Combatant = battle.hero
+	var officer: Combatant = battle.enemies[0]
+	officer.data = officer.data.duplicate()
+	officer.data.atb_fill_seconds = 100.0
+	var staff: CombatEquipment = hero.data.equipment[0]
+	var mastery: EquipmentMasteryTracker = root.get_node("EquipmentMastery")
+	mastery.record_use(staff)
+	root.add_child(battle)
+	battle._atb[hero] = 0.0
+	battle._atb[officer] = 0.0
+	battle._process(1.0)
+	await battle._on_item_pressed(staff, PRESSURE)
+	battle._process(1.0)
+	var hud: CombatantHud = officer.get_node("Hud")
+	_check(is_equal_approx(officer.etd.gauge, 1.56) and officer.etd.peak == 15.0
+		and is_equal_approx(hud._etd_progress, 1.56 / 64.0)
+		and is_equal_approx(hud._etd_peak_progress, 15.0 / 64.0),
+		"At the next normal turn, a first pressure hit leaves a small live gauge and a visible peak.")
+	if with_stabilization:
+		await battle._on_item_pressed(staff, FLICK)
+		_check(officer.etd.gauge == 18.0 and officer.etd.peak == 18.0,
+			"A pichenette must add its gain to the remembered 15, not the decayed 1.56.")
+		battle._process(1.0)
+		var health: int = officer.current_health
+		await battle._on_item_pressed(staff, PRESSURE)
+		_check(officer.etd.staggered and officer.etd.peak == 33.0 and officer.current_health == health - 7,
+			"Pressure, pichenette, pressure must breach the threshold and preserve the pre-impact multiplier.")
+	else:
+		await battle._on_item_pressed(staff, PRESSURE)
+		_check(officer.etd.peak == 30.0 and not officer.etd.staggered,
+			"Two pressure hits alone must fall just short of the officer's threshold.")
+		battle._process(0.99)
+		_check(officer.etd.gauge == 0.0 and officer.etd.peak == 0.0 and hud._etd_peak_progress == 0.0
+			and battle._phase == Battle.Phase.CHARGING,
+			"Repeated pressure must lose the entire peak before the hero can attack again.")
 	battle.free()
 
 

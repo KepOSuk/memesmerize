@@ -5,10 +5,11 @@
 [resource]
 script = ExtResource("1")
 id = &"staff_flick"
+mastery_uses = 1
 display_name = "Pichenette"
 tags = Array[StringName]([&"melee", &"staff", &"stabilization"])
 description = "3 dégâts et 3 ETD. Ralentit la décroissance de l'ETD."
 damage = 3
 energy_cost = 4
 etd_gain = 3.0
-etd_decay_multiplier = 0.25
+etd_decay_multiplier = 0.1

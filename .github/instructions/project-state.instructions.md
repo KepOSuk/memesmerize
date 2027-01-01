@@ -8,12 +8,20 @@ applyTo: '**'
 RPG 2D tour par tour, Godot 4.8 (GL Compatibility), GDScript typé. Prototype jouable : combats ATB contre un à trois ennemis, avec équipement, ciblage, réactions défensives et écran de résultat.
 Conventions générales : voir `base.instructions.md`.
 
+## Spécifications de référence
+
+- `spécifications/roadmap1.md` : spécification de gameplay et feuille de route.
+- `spécifications/personnages_jouables.md` : traits, ligne directrice de ton et archétypes de builds par personnage jouable (actuellement : Le Fou du bus / FloridaMan).
+- `spécifications/regles_equipements.md` : règles grosse maille de création des équipements (style, raretés, mots-clés, PA / PA bonus, modes d'activation, progression, auras et lisibilité).
+
 ## Architecture (par feature)
 
 ```
 features/
   main_menu/
-    main_menu.tscn / .gd      Écran d'accueil (scène principale)
+    main_menu.tscn / .gd      Écran d'accueil, carte et préparation
+  run_map.gd                 Définition des étapes et connexions
+  run_inventory.gd           État de run en mémoire et inventaire
   combat/
     scenes/
       battle.tscn             Scène de duel : décor + Hero + Enemy
@@ -29,7 +37,7 @@ features/
 
 ## Flux actuel
 
-Le menu propose « Nouvelle partie » (duel) et deux combats de groupe. Victoire quand tous les ennemis sont vaincus, défaite quand le héros tombe, puis retour au menu. « Quitter » ferme le jeu.
+Le menu propose trois combats libres (duel, duo, trio) et « Nouvelle run · Carte ». Sur la carte : duel, branche événement aléatoire ou combat élite, marchand, patrouille et arrivée. Sur une run, le héros dispose par défaut de 2 jokers de mort : tomber à 0 PV consomme un joker et le ramène à 50 % de ses PV max et 100 % d'énergie ; tomber à 0 PV sans joker met fin à la run. Valider le loot ramène à la carte ; une défaite ferme le parcours. La préparation permet de ranger l'inventaire entre les étapes ou de rejouer un combat libre. « Quitter » ferme le jeu.
 
 ## Composants clés
 
@@ -48,7 +56,7 @@ Les jauges démarrent chacune à une valeur aléatoire entre 0 et 1. Depuis 0, e
 
 `Battle.get_combat_time()` cumule uniquement le temps de charge ATB. Les signaux `combat_time_advanced`, `atb_filled`, `equipment_activated` et `attack_resolved` exposent les événements du combat ; les timings de réaction restent indépendants de cette horloge. Au tour du héros, les fiches des ennemis vivants permettent de sélectionner une cible. Une attaque de zone émet un impact par cible au même temps d'animation.
 
-`battle.gd` (Battle) orchestre les phases de charge, de choix, de résolution (héros ou ennemi) et de fin. L'équipement du héros est configuré dans `CombatantData` avec des Resources `CombatEquipment` ; `EquipmentGrid` affiche les emplacements sur 8 colonnes × 7 lignes. `EquipmentLayout` conserve les positions et résout les motifs `EquipmentAura` sans modifier les Resources. Au tour du héros, un clic droit sélectionne un objet, le suivant choisit sa nouvelle case d'ancrage. Le survol montre les cases du motif et les synergies calculées. Les utilisations restantes appartiennent au combat, pas aux Resources partagées :
+`battle.gd` (Battle) orchestre les phases de charge, de choix, de résolution (héros ou ennemi) et de fin. L'équipement initial du héros est configuré dans `CombatantData` avec des Resources `CombatEquipment` ; `EquipmentGrid` affiche les emplacements sur 8 colonnes × 7 lignes. `EquipmentLayout` conserve les positions et les orientations, et résout les motifs `EquipmentAura` sans modifier les Resources. Au tour du héros, le glisser-déposer déplace un objet et **R** le pivote en cours de glissement ; le clic droit en deux temps reste disponible. Le survol montre les cases du motif et les synergies calculées. Les utilisations restantes appartiennent à la run, pas aux Resources partagées :
 
 - Bâton (3 × 1) : propose la classique, la pichenette et les enchaînements ×2/×3. Les enchaînements prolongent uniquement la prochaine charge ATB du héros (×2,3/×3,9).
 - Bâton de balayage (3 × 1) : répartit 27 dégâts entre les ennemis vivants pour 12 points d'énergie, avec arrondi inférieur par cible.
@@ -62,7 +70,7 @@ Attaquer ou utiliser un consommable consomme la jauge du héros et normalement 1
 
 Une défense réussie précède le jet de précision. Un raté n'inflige ni dégâts, ni ETD, ni statut. Le coup lourd a 90 % de précision. Le second coup du combo brûle (2 PV/s par cumul, 2 cumuls max) ; le bâton de maintien aveugle (−2 points de précision par cumul, 3 cumuls max). Les statuts durent 3 s de charge ATB, partagent une durée rafraîchie au cumul et peuvent être retirés ou bloqués par une immunité d'identifiant. Les fiches affichent leurs pictogrammes, cumuls et, au survol, leur effet et leur durée restante. Un K.-O. périodique peut terminer le combat pendant la charge.
 
-Héros et ennemis régénèrent par défaut 1 énergie par seconde de charge ATB. L'ennemi choisit une séquence abordable, paie chaque coup lancé et récupère 12 énergie en passant si aucune séquence n'est abordable. Les ennemis ont chacun un `EtdState` basé sur un `EtdProfile` : la jauge et la vulnérabilité sont affichées dans la fiche. Le balayage met la pression, le bâton de maintien stabilise la jauge pour 4 énergie et le bâton normal privilégie les dégâts directs. Le coup qui franchit le seuil bénéficie du bonus, qui disparaît au retour à zéro sur l'horloge de combat.
+Héros et ennemis régénèrent par défaut 1 énergie par seconde de charge ATB. L'ennemi choisit une séquence abordable, paie chaque coup lancé et récupère 12 énergie en passant si aucune séquence n'est abordable. Les ennemis ont chacun un `EtdState` basé sur un `EtdProfile` : leur fiche montre la jauge restante, le seuil, le pic et la vulnérabilité. Chaque coup utilise la vulnérabilité d'avant l'impact. Chez l'officier, elle part de 100 %, progresse avec le pic et saute de 100 points au seuil. Le pic peut ensuite monter sans remplir la jauge secondaire, dont le retour à zéro efface le pic et le bonus.
 
 Défense du héros pendant le tour ennemi (`defense_controller.gd`, actions d'input enregistrées en code par `register_inputs()`) :
 - Aura jaune : esquive seulement. Rouge : esquive ou garde (coût 30), pas de parade. Bleue : esquive, garde (coût 10) ou parade.
@@ -72,8 +80,8 @@ Défense du héros pendant le tour ennemi (`defense_controller.gd`, actions d'in
 - `Combatant.strike(target, attack)` anime le héros : approche au sol avec les 12 poses d'élan, attaque image par image avec impact synchronisé, puis retour. Sans poses d'approche configurées, la pose de repos est conservée ; les combattants sans animation d'attaque conservent aura, saut et fente. `receive_attack` passe par `hit_resolver` (Callable) pour laisser un contrôleur défendre. Feedbacks visuels : `combat_feedback.gd` (textes flottants, anneau de contre).
 ## Pas encore implémenté
 
-Autres animations de déplacement, audio, sauvegarde.
-`EquipmentMastery` suit la maîtrise en session et `SessionInventory` conserve l'or et le loot de la run dans le passage du combat au menu. Le menu présente la réserve ; lancer un combat depuis le menu démarre une nouvelle run. Le rangement et les transferts restent à implémenter. Aucun framework de test.
+Autres animations de déplacement, audio, reprise au milieu d'un combat.
+`EquipmentMastery` conserve les usages et les déblocages dans `user://profile.cfg` : le bâton ouvre la pichenette, le ×2 et le ×3 à 1, 3 et 8 usages. `SessionInventory` conserve séparément le point de reprise dans `user://run.cfg` : l'or, l'équipement actif, le sac de 5 × 4 et ses usages, ainsi que l'étape et les PV en mode carte. Les offres de victoire se déposent dans le sac ou l'équipement actif avant validation, dans la limite du budget de sélection. Après une fermeture en plein combat, la rencontre repart du début. Rejouer un combat libre conserve l'inventaire ; une nouvelle partie le réinitialise sans réinitialiser le profil. Aucun framework de test.
 
 ## Notes
 
@@ -88,6 +96,8 @@ Autres animations de déplacement, audio, sauvegarde.
 - Test de l'ATB : `godot --headless --path . --fixed-fps 60 --script res://tests/atb_test.gd`.
 - Test des données et de l'horloge de combat : `godot --headless --path . --fixed-fps 60 --script res://tests/combat_data_test.gd`.
 - Test du flux menu, victoire/défaite et combats de groupe (ATB, ciblage, dégâts de zone) : `godot --headless --path . --fixed-fps 60 --script res://tests/battle_flow_test.gd`.
+- Test de la carte (embranchement, marchand, état de run et fin) : `godot --headless --path . --fixed-fps 60 --script res://tests/run_map_test.gd`.
 - Test de l'énergie ennemie, de la régénération et du cycle ETD : `godot --headless --path . --fixed-fps 60 --script res://tests/energy_etd_test.gd`.
 - Test des statuts, de la précision et de l'ordre de résolution : `godot --headless --path . --fixed-fps 60 --script res://tests/combat_status_test.gd`.
 - Test des PA, des variantes et du suivi de maîtrise : `godot --headless --path . --fixed-fps 60 --script res://tests/attack_options_test.gd`.
+- Test du profil, de la migration et de la reprise de run : `godot --headless --path . --fixed-fps 60 --script res://tests/save_test.gd`.

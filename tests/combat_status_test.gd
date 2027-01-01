@@ -15,6 +15,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_check_precision_and_defense()
 	_check_status_lifecycle()
+	await _check_defense_hints()
 	await _check_battle_clock()
 	for failure in _failures:
 		push_error(failure)
@@ -108,6 +109,40 @@ func _check_status_lifecycle() -> void:
 	_check(hero.receive_attack(BURN_STRIKE, -1.0) == AttackData.Outcome.HIT
 		and hero.current_health == 70 and not hero.remove_status(&"burn"),
 		"Immunity must reject the status without preventing a successful impact's direct damage.")
+	battle.free()
+
+
+func _check_defense_hints() -> void:
+	var battle: Battle = _duel()
+	var enemy: Combatant = battle.enemies[0]
+	enemy.data = enemy.data.duplicate()
+	var move := AttackSequence.new()
+	move.attacks = [HEAVY, BURN_STRIKE]
+	enemy.data.enemy_moves = [move]
+	enemy.receive_attack(BLIND_STRIKE, 1.0)
+	var hint: Label = battle.get_node("%ControlsHint")
+	var blue_hints: Array[String] = []
+	battle.attack_resolved.connect(func(user: Combatant, _target: Combatant, attack: AttackData,
+			_outcome: AttackData.Outcome) -> void:
+		if user == enemy and attack == BURN_STRIKE:
+			blue_hints.append(hint.text))
+	battle._play_enemy_turn(enemy)
+	_check(hint.text.contains("Aura rouge") and hint.text.contains("88 %")
+		and hint.text.contains("350 ms") and hint.text.contains("30 énergie")
+		and not hint.text.contains("parade"), "Unexpected red strike hint: %s" % hint.text)
+	for frame in 300:
+		if battle._phase == Battle.Phase.CHARGING:
+			break
+		await process_frame
+	_check(blue_hints.size() == 1 and blue_hints[0].contains("Aura bleue") and blue_hints[0].contains("150 ms")
+		and blue_hints[0].contains("10 énergie") and blue_hints[0].contains("98 %"),
+		"The blue strike must show its own options and effective accuracy: %s" % [blue_hints])
+	_check(battle._phase == Battle.Phase.CHARGING and not hint.text.contains(HEAVY.display_name),
+		"Strike-specific instructions must clear after the enemy turn.")
+	var hud: CombatantHud = enemy.get_node("%Hud")
+	_check(hud.disabled and hud.mouse_filter != Control.MOUSE_FILTER_IGNORE
+		and hud.tooltip_text.contains("prochain impact") and hud.tooltip_text.contains("Trait doré"),
+		"The ETD legend must be available even when target selection is disabled.")
 	battle.free()
 
 
